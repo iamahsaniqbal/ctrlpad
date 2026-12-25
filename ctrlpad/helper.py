@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The input service: the only part of HoldPad that can see the keyboard.
+"""The input service: the only part of CtrlPad that can see the keyboard.
 
 It watches for one modifier key. While that key is held it takes the touchpad away from the
 desktop and sends finger positions to the app of whoever is logged in at the screen.

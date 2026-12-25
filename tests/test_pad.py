@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from holdpad import config, pad
+from ctrlpad import config, pad
 
 
 @pytest.fixture

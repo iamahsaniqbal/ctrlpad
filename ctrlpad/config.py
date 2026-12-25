@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Settings: ~/.config/holdpad/config.json, plus the names and icons of every action."""
+"""Settings: ~/.config/ctrlpad/config.json, plus the names and icons of every action."""
 import json
 import math
 import os
@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .pad import POINTS, normalise
 
-RUN_DIR = "/run/holdpad"  # made by the input service
+RUN_DIR = "/run/ctrlpad"  # made by the input service
 SOCKET = RUN_DIR + "/input.sock"
 
 KEYS = {
@@ -59,7 +59,7 @@ def _item(do, name=None, command=""):
 
 def path():
     base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(base) / "holdpad" / "config.json"
+    return Path(base) / "ctrlpad" / "config.json"
 
 
 def clean(raw):

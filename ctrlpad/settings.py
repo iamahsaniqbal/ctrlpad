@@ -180,7 +180,7 @@ class ShapeDialog(QDialog):
         same = match(path, self.shapes) if big_enough else None
         self.hint.setText(
             "Too small. Draw it bigger." if not big_enough
-            else f"This looks a lot like “{same['name']}”. HoldPad may mix them up." if same else " "
+            else f"This looks a lot like “{same['name']}”. CtrlPad may mix them up." if same else " "
         )
         self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(big_enough)
 
@@ -189,7 +189,7 @@ class Settings(QWidget):
     def __init__(self, cfg):
         super().__init__()
         self.cfg = cfg
-        self.setWindowTitle("HoldPad")
+        self.setWindowTitle("CtrlPad")
         self.preview = Preview(cfg)
         body = QWidget()
         page = QVBoxLayout(body)
@@ -222,7 +222,7 @@ class Settings(QWidget):
                 name = f.read()
             return f"Ready. Using {name}." if name else "No touchpad found on this computer."
         except OSError:
-            return "The HoldPad input service isn't running. Start it with: systemctl start holdpad-input"
+            return "The CtrlPad input service isn't running. Start it with: systemctl start ctrlpad-input"
 
     def basics(self):
         form = QFormLayout()
@@ -289,24 +289,24 @@ class Settings(QWidget):
         try:
             config.save(self.cfg)
         except OSError as error:
-            QMessageBox.warning(self, "HoldPad", f"Couldn't save your settings: {error}")
+            QMessageBox.warning(self, "CtrlPad", f"Couldn't save your settings: {error}")
 
 
 def main():
     app = QApplication(sys.argv[:1])
-    app.setApplicationDisplayName("HoldPad")
-    app.setDesktopFileName("holdpad")
-    app.setWindowIcon(QIcon.fromTheme("holdpad"))
+    app.setApplicationDisplayName("CtrlPad")
+    app.setDesktopFileName("ctrlpad")
+    app.setWindowIcon(QIcon.fromTheme("ctrlpad"))
     try:
         cfg = config.load()
     except (OSError, ValueError) as error:
         broken = config.path()
         kept = broken.with_suffix(".broken.json")
         os.replace(broken, kept)
-        QMessageBox.warning(None, "HoldPad", f"Your settings file couldn't be read, so HoldPad is starting fresh.\n"
+        QMessageBox.warning(None, "CtrlPad", f"Your settings file couldn't be read, so CtrlPad is starting fresh.\n"
                                              f"The old file is kept at {kept}\n\n{error}")
         cfg = config.defaults()
-    QProcess.startDetached("holdpad", ["agent"])  # does nothing if it's already running
+    QProcess.startDetached("ctrlpad", ["agent"])  # does nothing if it's already running
     window = Settings(copy.deepcopy(cfg))
     window.show()
     sys.exit(app.exec())

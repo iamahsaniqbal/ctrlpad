@@ -7,7 +7,7 @@ from types import SimpleNamespace as NS
 import pytest
 from evdev import ecodes as e
 
-from holdpad import helper
+from ctrlpad import helper
 
 CTRL, C = e.KEY_RIGHTCTRL, e.KEY_C
 

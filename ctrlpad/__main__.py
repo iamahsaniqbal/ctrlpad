@@ -3,7 +3,7 @@ import sys
 
 from . import __version__
 
-USAGE = """usage: holdpad [settings | agent | input | --version]
+USAGE = """usage: ctrlpad [settings | agent | input | --version]
 
   settings  open the settings window (default)
   agent     run in the background (starts by itself when you log in)

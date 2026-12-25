@@ -1,9 +1,9 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: HoldPad
-Source: https://github.com/iamahsaniqbal/holdpad
+Upstream-Name: CtrlPad
+Source: https://github.com/iamahsaniqbal/ctrlpad
 
 Files: *
-Copyright: 2026 HoldPad contributors
+Copyright: 2026 CtrlPad contributors
 License: GPL-3+
  This program is free software: you can redistribute it and/or modify it under
  the terms of the GNU General Public License as published by the Free Software

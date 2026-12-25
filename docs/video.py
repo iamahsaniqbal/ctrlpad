@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Makes docs/holdpad-guide.mp4, demo.gif and settings.png. Run it again after changing how HoldPad looks.
+"""Makes docs/ctrlpad-guide.mp4, demo.gif and settings.png. Run it again after changing how CtrlPad looks.
 
 The map, the gestures and the settings window are the real ones: scripted touches go through the
 real app code. Only the laptop around them is drawn here.
@@ -27,8 +27,8 @@ from PyQt6.QtGui import (QColor, QFont, QIcon, QImage, QLinearGradient, QPainter
                          QPen, QPixmap)
 from PyQt6.QtWidgets import QApplication  # noqa: E402
 
-from holdpad import agent, config, mapview, settings  # noqa: E402
-from holdpad.pad import BOTTOM, SIDE, TOP  # noqa: E402
+from ctrlpad import agent, config, mapview, settings  # noqa: E402
+from ctrlpad.pad import BOTTOM, SIDE, TOP  # noqa: E402
 
 W, H, FPS = 1920, 1080, 30
 FRAMES, PARTS = 54 * FPS, 6  # rendered in parts, side by side
@@ -48,7 +48,7 @@ STEPS = [  # from, to, title, text
     (23.2, 29.2, "Top row: your buttons", "Touch, slide to the one you want, then lift to press it."),
     (29.2, 35.6, "Middle: draw a shape", "A circle opens your window overview. Any shape can run any action."),
     (35.6, 39.4, "Let go", "It's a normal touchpad again."),
-    (39.4, 48.0, "Make it yours", "Open HoldPad to change what the edges do, add buttons, and record your own shapes."),
+    (39.4, 48.0, "Make it yours", "Open CtrlPad to change what the edges do, add buttons, and record your own shapes."),
 ]
 
 
@@ -91,7 +91,7 @@ TOUCHES = [  # from, to, where the finger is
 
 
 class Computer:
-    """Stands in for holdpad.system.System: same interface, but only this film's laptop changes."""
+    """Stands in for ctrlpad.system.System: same interface, but only this film's laptop changes."""
 
     class changed:
         connect = staticmethod(lambda slot: None)
@@ -184,19 +184,19 @@ class Film:
             p.restore()
 
     def logo(self, p, x, y, size):
-        picture = QIcon(str(ROOT / "packaging/holdpad.svg")).pixmap(256, 256)
+        picture = QIcon(str(ROOT / "packaging/ctrlpad.svg")).pixmap(256, 256)
         p.drawPixmap(QRectF(x, y, size, size), picture, QRectF(picture.rect()))
 
     def opening(self, p):
         centre = Qt.AlignmentFlag.AlignHCenter
         self.logo(p, W / 2 - 90, 270, 180)
-        self.text(p, QRectF(0, 470, W, 140), "HoldPad", 112, INK, QFont.Weight.Bold, centre)
+        self.text(p, QRectF(0, 470, W, 140), "CtrlPad", 112, INK, QFont.Weight.Bold, centre)
         self.text(p, QRectF(0, 640, W, 60), "Hold a key. Your touchpad becomes a control pad.", 40, SOFT, align=centre)
 
     def closing(self, p):
         centre = Qt.AlignmentFlag.AlignHCenter
         self.logo(p, W / 2 - 65, 170, 130)
-        self.text(p, QRectF(0, 320, W, 110), "Get HoldPad", 84, INK, QFont.Weight.Bold, centre)
+        self.text(p, QRectF(0, 320, W, 110), "Get CtrlPad", 84, INK, QFont.Weight.Bold, centre)
         self.text(p, QRectF(0, 452, W, 50), "1.  Download the .deb file from GitHub Releases, then run:", 32, SOFT, align=centre)
         box = QRectF(W / 2 - 480, 520, 960, 92)
         mapview.rounded(p, box, INK, 14)
@@ -204,9 +204,9 @@ class Film:
         font.setPixelSize(34)
         p.setFont(font)
         p.setPen(WHITE)
-        p.drawText(box, Qt.AlignmentFlag.AlignCenter, "sudo apt install ./holdpad_*_all.deb")
-        self.text(p, QRectF(0, 644, W, 50), "2.  Open HoldPad from your app menu.", 32, SOFT, align=centre)
-        self.text(p, QRectF(0, 790, W, 60), "github.com/iamahsaniqbal/holdpad", 42, LINK, QFont.Weight.DemiBold, centre)
+        p.drawText(box, Qt.AlignmentFlag.AlignCenter, "sudo apt install ./ctrlpad_*_all.deb")
+        self.text(p, QRectF(0, 644, W, 50), "2.  Open CtrlPad from your app menu.", 32, SOFT, align=centre)
+        self.text(p, QRectF(0, 790, W, 60), "github.com/iamahsaniqbal/ctrlpad", 42, LINK, QFont.Weight.DemiBold, centre)
         self.text(p, QRectF(0, 856, W, 50), "Free and open source, for Linux", 30, SOFT, align=centre)
 
     def laptop(self, p, t):
@@ -425,7 +425,7 @@ def encode(*args):
 
 def render(first, last, out=None, stills=()):
     """Draw frames first to last. The film always runs from the start, so every part shows the same story."""
-    app = QApplication(["holdpad"])
+    app = QApplication(["ctrlpad"])
     app.setStyle("Breeze")
     film, image = Film(), QImage(W, H, QImage.Format.Format_RGB32)
     encoder = out and subprocess.Popen(
@@ -465,7 +465,7 @@ def main():
     if any([part.wait() for part in parts]):
         sys.exit("a part failed")
     Path(TMP, "list").write_text("".join(f"file '{name}'\n" for name in names))
-    video = str(ROOT / "docs/holdpad-guide.mp4")
+    video = str(ROOT / "docs/ctrlpad-guide.mp4")
     subprocess.run(encode("-f", "concat", "-safe", "0", "-i", f"{TMP}/list", "-c", "copy", "-movflags", "+faststart",
                           video), check=True)
     # The README's animation: the gestures only, a little faster

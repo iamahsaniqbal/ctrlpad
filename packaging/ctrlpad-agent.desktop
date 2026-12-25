@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=HoldPad
+Name=CtrlPad
 Comment=Runs the control pad in the background
-Exec=holdpad agent
-TryExec=holdpad
-Icon=holdpad
+Exec=ctrlpad agent
+TryExec=ctrlpad
+Icon=ctrlpad

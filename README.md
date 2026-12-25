@@ -1,13 +1,13 @@
-# HoldPad
+# CtrlPad
 
 **Hold a key. Your touchpad becomes a control pad.**
 
 While you hold it: volume, brightness, media, your own buttons, and shapes you draw.
 Let go and it's a normal touchpad again.
 
-![HoldPad in use](docs/demo.gif)
+![CtrlPad in use](docs/demo.gif)
 
-[Watch the full guide (video)](docs/holdpad-guide.mp4)
+[Watch the full guide (video)](docs/ctrlpad-guide.mp4)
 
 | Where | What it does (you can change all of it) |
 |---|---|
@@ -21,15 +21,15 @@ A map shows on screen while you hold the key, so you can see what's under your f
 
 ## Install
 
-**Ubuntu, Debian and relatives:** download the `.deb` from [Releases](https://github.com/iamahsaniqbal/holdpad/releases), then:
+**Ubuntu, Debian and relatives:** download the `.deb` from [Releases](https://github.com/iamahsaniqbal/ctrlpad/releases), then:
 
 ```bash
-sudo apt install ./holdpad_*_all.deb
+sudo apt install ./ctrlpad_*_all.deb
 ```
 
-Open **HoldPad** from the app menu once. After that it starts by itself when you log in.
+Open **CtrlPad** from the app menu once. After that it starts by itself when you log in.
 
-To remove it: `sudo apt purge holdpad`
+To remove it: `sudo apt purge ctrlpad`
 
 ## Use it
 
@@ -37,9 +37,9 @@ To remove it: `sudo apt purge holdpad`
 2. Touch the pad. If a finger is already on it, lift it first.
 3. Let go of the key when you're done.
 
-Open **HoldPad** to pick another key, change what the edges do, add buttons, or record your own shapes.
+Open **CtrlPad** to pick another key, change what the edges do, add buttons, or record your own shapes.
 
-<img src="docs/settings.png" alt="HoldPad settings window" width="420">
+<img src="docs/settings.png" alt="CtrlPad settings window" width="420">
 
 ## Does it work on my laptop?
 
@@ -50,12 +50,12 @@ Open **HoldPad** to pick another key, change what the edges do, add buttons, or 
 | Needed | systemd, PipeWire, Python 3.11 or newer; X11 or XWayland for the map |
 | KDE Plasma only | The *Show desktop* and *Window overview* actions |
 
-One touchpad at a time: the first one found. [Tell us how it went](https://github.com/iamahsaniqbal/holdpad/issues) on yours.
+One touchpad at a time: the first one found. [Tell us how it went](https://github.com/iamahsaniqbal/ctrlpad/issues) on yours.
 
 ## Is it safe?
 
-To notice the hold key, something has to watch the keyboard. That is one small service, `holdpad-input`
-([`helper.py`](holdpad/helper.py)), kept apart from everything else:
+To notice the hold key, something has to watch the keyboard. That is one small service, `ctrlpad-input`
+([`helper.py`](ctrlpad/helper.py)), kept apart from everything else:
 
 - It isn't root and can't become root: it runs as a throwaway user with no privileges.
 - It can only read input devices, so it can't fake typing or clicks. It has no network access and can't open your files.
@@ -68,11 +68,11 @@ Your own commands run as you, never as root. Known limits, and how to report a p
 ## Something wrong?
 
 ```bash
-journalctl -u holdpad-input     # the input service
-pkill -f "holdpad agent"; holdpad agent     # the app, with its messages in the terminal
+journalctl -u ctrlpad-input     # the input service
+pkill -f "ctrlpad agent"; ctrlpad agent     # the app, with its messages in the terminal
 ```
 
-Settings are in `~/.config/holdpad/config.json`.
+Settings are in `~/.config/ctrlpad/config.json`.
 
 ## How it's built
 

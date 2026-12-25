@@ -21,13 +21,13 @@ jobs:
         run: |
           sudo apt-get install -y ./dist/*.deb
           sleep 2
-          systemctl is-active holdpad-input
-          systemctl show holdpad-input -p NRestarts --value | grep -x 0
-          sudo apt-get purge -y holdpad
-          test ! -e /etc/xdg/autostart/holdpad.desktop
+          systemctl is-active ctrlpad-input
+          systemctl show ctrlpad-input -p NRestarts --value | grep -x 0
+          sudo apt-get purge -y ctrlpad
+          test ! -e /etc/xdg/autostart/ctrlpad.desktop
       - uses: actions/upload-artifact@v4
         with:
-          name: holdpad-deb
+          name: ctrlpad-deb
           path: dist/*.deb
 
   release:
@@ -39,7 +39,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: holdpad-deb
+          name: ctrlpad-deb
       - run: gh release create "$GITHUB_REF_NAME" *.deb --repo "$GITHUB_REPOSITORY" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

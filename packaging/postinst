@@ -1,10 +1,10 @@
 #!/bin/sh
 set -e
 if [ "$1" = configure ]; then
-    py3compile -p holdpad || true
+    py3compile -p ctrlpad || true
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload
-        systemctl enable holdpad-input.service || true
-        systemctl restart holdpad-input.service || echo "holdpad: the input service didn't start, see: journalctl -u holdpad-input" >&2
+        systemctl enable ctrlpad-input.service || true
+        systemctl restart ctrlpad-input.service || echo "ctrlpad: the input service didn't start, see: journalctl -u ctrlpad-input" >&2
     fi
 fi
