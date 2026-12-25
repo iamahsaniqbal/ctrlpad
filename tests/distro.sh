@@ -52,6 +52,7 @@ if command -v apt-get > /dev/null; then
     ./build-deb.sh
     DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/*.deb > /tmp/apt.log || { tail -20 /tmp/apt.log; exit 1; }
     remove="apt-get purge -y ctrlpad"
+    if ./install.sh --remove; then echo "FAILED: install.sh touched the package"; exit 1; fi
 else
     ./install.sh
     remove="./install.sh --remove"

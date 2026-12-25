@@ -16,6 +16,7 @@ fail() {
 
 [ "$(id -u)" = 0 ] || fail "run this with sudo"
 [ -d /run/systemd/system ] || fail "this needs systemd"
+[ ! -e /usr/bin/ctrlpad ] || fail "it's installed as a package, update or remove that instead"
 
 if [ "${1-}" = --remove ]; then
     systemctl disable --now ctrlpad-input.service || true
@@ -29,7 +30,6 @@ if [ "${1-}" = --remove ]; then
 fi
 [ $# = 0 ] || fail "usage: sudo ./install.sh [--remove]"
 
-[ ! -e /usr/bin/ctrlpad ] || fail "it's already installed as a package, update that instead"
 /usr/bin/python3 -I -c 'import sys, evdev, PyQt6.QtDBus, PyQt6.QtWidgets; sys.exit(sys.version_info < (3, 11))' ||
     fail "this needs Python 3.11 or newer with evdev and PyQt6, see Install in README.md"
 command -v wpctl > /dev/null || fail "this needs wpctl, from the wireplumber package"
