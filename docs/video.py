@@ -22,16 +22,16 @@ TMP = scratch.name
 os.environ.update(QT_QPA_PLATFORM="offscreen", QT_QPA_PLATFORMTHEME="kde", XDG_CONFIG_HOME=TMP,
                   XDG_CURRENT_DESKTOP="KDE")
 
-from PyQt6.QtCore import QEvent, QPointF, QRectF, Qt  # noqa: E402
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, Qt  # noqa: E402
 from PyQt6.QtGui import (QColor, QFont, QIcon, QImage, QLinearGradient, QPainter, QPainterPath,  # noqa: E402
                          QPen, QPixmap)
-from PyQt6.QtWidgets import QApplication  # noqa: E402
+from PyQt6.QtWidgets import QApplication, QComboBox, QDialogButtonBox  # noqa: E402
 
 from ctrlpad import agent, config, mapview, settings  # noqa: E402
 from ctrlpad.pad import BOTTOM, SIDE, TOP  # noqa: E402
 
 W, H, FPS = 1920, 1080, 30
-FRAMES, PARTS = 54 * FPS, 6  # rendered in parts, side by side
+FRAMES, PARTS = 56 * FPS, 6  # rendered in parts, side by side
 PAPER, INK, SOFT, LINK = (QColor(c) for c in ("#eef0f3", "#16191d", "#59616c", "#1a76a8"))
 DECK, KEY, PAD, EDGE = (QColor(c) for c in ("#2a2e34", "#3b4048", "#363b43", "#4b515b"))
 ACCENT, WHITE = QColor("#3daee9"), QColor("#ffffff")
@@ -48,7 +48,7 @@ STEPS = [  # from, to, title, text
     (23.2, 29.2, "Top row: your buttons", "Touch, slide to the one you want, then lift to press it."),
     (29.2, 35.6, "Middle: draw a shape", "A circle opens your window overview. Any shape can run any action."),
     (35.6, 39.4, "Let go", "It's a normal touchpad again."),
-    (39.4, 48.0, "Make it yours", "Open CtrlPad to change what the edges do, add buttons, and record your own shapes."),
+    (39.4, 50.0, "Make it yours", "Open CtrlPad to change what the edges do, add buttons, and record your own shapes."),
 ]
 
 
@@ -127,6 +127,7 @@ class Film:
         self.agent.retry.stop()
         self.finger, self.touching, self.held = (0.5, 0.5), False, False
         self.font = "Inter"
+        self.touched, self.result, self.result_at = 0.0, "", -9.0
         self.windows = {}
 
     # What happens: once per frame, through the app's own handlers
@@ -146,6 +147,10 @@ class Film:
         elif self.touching and self.held:
             a.on_up()
         self.touching = bool(now)
+        if self.touching:
+            self.touched = t
+        if self.held and t - self.touched < 1.2 and a.caption() not in ("", "Tap or slide", "Draw a shape here"):
+            self.result, self.result_at = a.caption(), t
 
     # What it looks like
 
@@ -161,26 +166,39 @@ class Film:
         p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
         p.fillRect(0, 0, W, H, PAPER)
         self.faded(p, 1 - ramp(t, 3.3), self.opening)
-        self.faded(p, ramp(t, 3.6) * (1 - ramp(t, 39.2)), lambda q: self.laptop(q, t))
-        self.faded(p, ramp(t, 39.4) * (1 - ramp(t, 47.8)), lambda q: self.settings(q, t))
-        self.faded(p, ramp(t, 48.0), self.closing)
+        self.faded(p, ramp(t, 3.6) * (1 - ramp(t, 39.05)), lambda q: self.laptop(q, t))
+        self.faded(p, ramp(t, 39.4) * (1 - ramp(t, 49.65)), lambda q: self.settings(q, t))
+        self.faded(p, ramp(t, 50.0), self.closing)
         for start, end, title, words in STEPS:
             shown = ramp(t, start) * (1 - ramp(t, end - 0.3, 0.3))
             if shown:
                 p.save()
                 p.setOpacity(shown)
                 p.translate(0, 14 * (1 - ramp(t, start)))
-                self.text(p, QRectF(100, 400, 580, 160), title, 58, INK, QFont.Weight.Bold,
+                self.text(p, QRectF(100, 400, 620, 160), title, 52, INK, QFont.Weight.Bold,
                           Qt.AlignmentFlag.AlignBottom)
-                self.text(p, QRectF(100, 584, 540, 200), words, 31, SOFT)
+                self.text(p, QRectF(100, 584, 580, 200), words, 31, SOFT)
                 p.restore()
+        p.setOpacity(1 - ramp(t, self.result_at + 0.4, 0.3))
+        self.text(p, QRectF(100, 730, 620, 80), self.result, 50, LINK, QFont.Weight.DemiBold)
+        p.setOpacity(1)
 
     @staticmethod
     def faded(p, opacity, draw):
-        if opacity > 0:
-            p.save()
-            p.setOpacity(opacity)
+        if opacity >= 1:
             draw(p)
+        elif opacity > 0:  # as one picture, or things behind other things shine through
+            layer = QImage(W, H, QImage.Format.Format_ARGB32_Premultiplied)
+            layer.fill(Qt.GlobalColor.transparent)
+            q = QPainter(layer)
+            q.setRenderHints(p.renderHints())
+            q.setTransform(p.transform())
+            draw(q)
+            q.end()
+            p.save()
+            p.resetTransform()
+            p.setOpacity(opacity)
+            p.drawImage(0, 0, layer)
             p.restore()
 
     def logo(self, p, x, y, size):
@@ -198,13 +216,13 @@ class Film:
         self.logo(p, W / 2 - 65, 170, 130)
         self.text(p, QRectF(0, 320, W, 110), "Get CtrlPad", 84, INK, QFont.Weight.Bold, centre)
         self.text(p, QRectF(0, 452, W, 50), "1.  Download the .deb file from GitHub Releases, then run:", 32, SOFT, align=centre)
-        box = QRectF(W / 2 - 480, 520, 960, 92)
+        box = QRectF(W / 2 - 520, 520, 1040, 92)
         mapview.rounded(p, box, INK, 14)
         font = QFont("Hack")
-        font.setPixelSize(34)
+        font.setPixelSize(33)
         p.setFont(font)
         p.setPen(WHITE)
-        p.drawText(box, Qt.AlignmentFlag.AlignCenter, "sudo apt install ./ctrlpad_*_all.deb")
+        p.drawText(box, Qt.AlignmentFlag.AlignCenter, "sudo apt install ~/Downloads/ctrlpad_*_all.deb")
         self.text(p, QRectF(0, 644, W, 50), "2.  Open CtrlPad from your app menu.", 32, SOFT, align=centre)
         self.text(p, QRectF(0, 790, W, 60), "github.com/iamahsaniqbal/ctrlpad", 42, LINK, QFont.Weight.DemiBold, centre)
         self.text(p, QRectF(0, 856, W, 50), "Free and open source, for Linux", 30, SOFT, align=centre)
@@ -225,7 +243,7 @@ class Film:
                 (692, 50, [("Fn", 62), ("Ctrl", 74), ("", 62), ("Alt", 62), ("", 372), ("Alt", 62), ("", 62),
                            ("Ctrl", 88), ("", 58), ("", 58), ("", 58)])]
         for y, h, keys in rows:
-            x = 750 + (0 if h == 44 else 0)
+            x = 750
             gap = (1060 - sum(w for _, w in keys)) / (len(keys) - 1)
             for i, (label, w) in enumerate(keys):
                 lit = down and h == 50 and i == 7
@@ -292,14 +310,18 @@ class Film:
         if t >= 36.8:
             u = self.finger if self.touching or t > 38.4 else (0.62, 0.62)
             at = QPointF(480 + (u[0] - 0.45) * 1500, 250 + (u[1] - 0.42) * 900)
-            arrow = QPainterPath(at)
-            for dx, dy in ((0, 24), (6, 18), (10, 27), (14, 25), (10, 16.5), (18, 16.5)):
-                arrow.lineTo(at + QPointF(dx, dy))
-            arrow.closeSubpath()
-            p.setPen(QPen(INK, 1.5))
-            p.setBrush(WHITE)
-            p.drawPath(arrow)
+            self.pointer(p, at)
         p.fillRect(QRectF(0, 0, 960, 540), QColor(0, 0, 0, int(205 * (1 - self.computer.level["brightness"]))))
+
+    @staticmethod
+    def pointer(p, at, size=1.0):
+        arrow = QPainterPath(at)
+        for dx, dy in ((0, 24), (6, 18), (10, 27), (14, 25), (10, 16.5), (18, 16.5)):
+            arrow.lineTo(at + QPointF(dx, dy) * size)
+        arrow.closeSubpath()
+        p.setPen(QPen(INK, 1.5 * size))
+        p.setBrush(WHITE)
+        p.drawPath(arrow)
 
     def map(self, p):
         a, size = self.agent, (460, 258)
@@ -366,48 +388,84 @@ class Film:
 
     ZIGZAG = [(70, 60), (240, 70), (90, 170), (250, 185)]
 
+    ADD, CHOOSE, DRAW, SAVE = 41.4, 42.7, 44.0, 47.8  # clicks
+    WINDOW, DIALOG = QRectF(990, 66, 554, 947), QPointF(1370, 480)
+
+    def prepare(self):
+        """Use the real window once, keeping a picture after each step and where to click for the next."""
+        Path(TMP, "touchpad").write_text("Elan Touchpad")
+        config.RUN_DIR = TMP
+        window = settings.Settings(config.defaults())
+        window.resize(620, 1060)
+        window.show()
+
+        def spot(widget, scale, corner, top):
+            return corner + QPointF(widget.mapTo(top, widget.rect().center())) * scale
+
+        scale, corner = self.WINDOW.width() / 620, self.WINDOW.topLeft()
+        rows, add = window.lists["buttons"]
+        self.windows["start"] = self.photo(window)
+        self.spots = [QPointF(1250, 900), spot(add, scale, corner, window)]
+        window.add_button()
+        self.windows["added"] = self.photo(window)
+        self.spots.append(spot(rows.itemAt(rows.count() - 1).widget().findChild(QComboBox), scale, corner, window))
+        window.cfg["buttons"].pop()
+        window.add("buttons", name="Terminal", do="command", command="konsole")
+        self.windows["button"] = self.photo(window)
+        self.spots.append(spot(window.lists["shapes"][1], scale, corner, window))
+
+        self.dialog = settings.ShapeDialog(window, list(window.cfg["shapes"]))
+        self.dialog.show()
+        self.draw_zigzag(1)
+        self.photo(self.dialog)
+        canvas = self.dialog.canvas
+        self.on_canvas = lambda x, y: self.DIALOG + QPointF(canvas.mapTo(self.dialog, QPoint(0, 0))) * 1.24 + QPointF(x, y) * 1.24
+        self.spots += [self.on_canvas(*self.ZIGZAG[0]), self.on_canvas(*self.ZIGZAG[-1]),
+                       spot(self.dialog.buttons.button(QDialogButtonBox.StandardButton.Save), 1.24, self.DIALOG, self.dialog)]
+        window.add("shapes", name="Zigzag", points=self.dialog.points)
+        self.windows["shape"] = self.photo(window)
+
     def settings(self, p, t):
         if not self.windows:
-            Path(TMP, "touchpad").write_text("Elan Touchpad")
-            config.RUN_DIR = TMP
-            window = settings.Settings(config.defaults())
-            window.resize(620, 1060)
-            window.show()
-            self.windows["start"] = self.photo(window)
-            window.add("buttons", name="Terminal", do="command", command="konsole")
-            self.windows["button"] = self.photo(window)
-            self.dialog = settings.ShapeDialog(window, list(window.cfg["shapes"]))
-            self.dialog.show()
-            self.draw_zigzag(1)
-            self.dialog.check()
-            window.add("shapes", name="Zigzag", do="mute", points=self.dialog.points)
-            self.windows["shape"] = self.photo(window)
-        box = QRectF(990, 66, 554, 947)
+            self.prepare()
         for i in range(12):
-            mapview.rounded(p, box.adjusted(-i, 4 - i, i, 10 + i), QColor(22, 25, 29, 7), 12)
-        base = p.opacity()
-        for name, start in (("start", 0), ("button", 41.4), ("shape", 46.0)):
-            p.setOpacity(base * ramp(t, start, 0.3))
-            picture = self.windows[name]
-            p.drawPixmap(box, picture, QRectF(picture.rect()))
-        shown = ramp(t, 42.9) * (1 - ramp(t, 45.8, 0.25))
-        if shown:
-            self.draw_zigzag((t - 43.5) / 1.3)
-            self.dialog.name.setText("Zigzag"[: max(0, int((t - 45.0) * 14))])
+            mapview.rounded(p, self.WINDOW.adjusted(-i, 4 - i, i, 10 + i), QColor(22, 25, 29, 7), 12)
+        name = [n for n, start in (("start", 0), ("added", self.ADD), ("button", self.CHOOSE), ("shape", self.SAVE))
+                if t >= start][-1]
+        picture = self.windows[name]
+        p.drawPixmap(self.WINDOW, picture, QRectF(picture.rect()))
+        if self.DRAW <= t < self.SAVE:
+            self.draw_zigzag((t - 45.0) / 1.4)
+            self.dialog.name.setText("Zigzag"[: max(0, int((t - 46.5) * 14))])
             picture = self.photo(self.dialog)
-            w, h = picture.width() * 0.62, picture.height() * 0.62
-            place = QRectF(1370, 480 + 16 * (1 - shown), w, h)
-            p.setOpacity(base * shown)
+            place = QRectF(self.DIALOG.x(), self.DIALOG.y(), picture.width() * 0.62, picture.height() * 0.62)
             for i in range(14):
                 mapview.rounded(p, place.adjusted(-i, 4 - i, i, 12 + i), QColor(0, 0, 0, 12), 10)
             p.drawPixmap(place, picture, QRectF(picture.rect()))
-        p.setOpacity(base)
+
+        # The mouse: arrives at each spot, a moment before the click
+        stops = [(40.3, 41.2), (41.6, 42.5), (42.9, 43.8), (44.2, 44.9), (45.0, 46.4), (46.6, 47.6)]
+        at = self.spots[0]
+        for (start, end), a, b in zip(stops, self.spots, self.spots[1:]):
+            if t >= start:
+                at = a + (b - a) * ramp(t, start, end - start)
+        if 45.0 <= t < 46.4:
+            at = self.on_canvas(*path(*self.ZIGZAG)((t - 45.0) / 1.4))
+        for click in (self.ADD, self.CHOOSE, self.DRAW, self.SAVE):
+            if click - 0.05 <= t < click + 0.4:
+                ring = QColor(ACCENT)
+                ring.setAlphaF(1 - ramp(t, click, 0.4))
+                p.setPen(QPen(ring, 5))
+                p.setBrush(Qt.BrushStyle.NoBrush)
+                p.drawEllipse(at, 12 + 26 * ramp(t, click, 0.4), 12 + 26 * ramp(t, click, 0.4))
+        self.pointer(p, at, 1.5)
 
     def draw_zigzag(self, u):
         points = path(*self.ZIGZAG)
         self.dialog.canvas.points = [QPointF(*points(i / 90)) for i in range(int(90 * min(max(u, 0), 1)) + 1)]
         self.dialog.canvas.update()
-        if u >= 1:
+        self.dialog.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(False)
+        if u >= 1:  # as in the app: only a finished shape can be saved
             self.dialog.check()
 
     @staticmethod

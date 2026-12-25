@@ -24,7 +24,7 @@ A map shows on screen while you hold the key, so you can see what's under your f
 **Ubuntu, Debian and relatives:** download the `.deb` from [Releases](https://github.com/iamahsaniqbal/ctrlpad/releases), then:
 
 ```bash
-sudo apt install ./ctrlpad_*_all.deb
+sudo apt install ~/Downloads/ctrlpad_*_all.deb
 ```
 
 Open **CtrlPad** from the app menu once. After that it starts by itself when you log in.
