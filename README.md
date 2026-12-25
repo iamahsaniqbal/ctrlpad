@@ -1,92 +1,97 @@
+<div align="center">
+
+<img src="packaging/ctrlpad.svg" width="112" alt="">
+
 # CtrlPad
 
 **Hold a key. Your touchpad becomes a control pad.**
 
-While you hold it: volume, brightness, media, your own buttons, and shapes you draw.
-Let go and it's a normal touchpad again.
+Volume, brightness, media, your own buttons, and shapes you draw. For Linux.
 
-![CtrlPad in use](docs/demo.gif)
+[![Release](https://img.shields.io/github/v/release/iamahsaniqbal/ctrlpad?color=3daee9&label=release)](https://github.com/iamahsaniqbal/ctrlpad/releases/latest) [![CI](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml/badge.svg)](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml) [![Licence](https://img.shields.io/github/license/iamahsaniqbal/ctrlpad?color=3daee9&label=licence)](LICENSE)
 
-[Watch the full guide (video)](docs/ctrlpad-guide.mp4)
+[**Download**](https://github.com/iamahsaniqbal/ctrlpad/releases/latest) · [Watch the 1-minute guide](docs/ctrlpad-guide.mp4) · [Is it safe?](#is-it-safe) · [Contribute](CONTRIBUTING.md)
 
-| Where | What it does (you can change all of it) |
+<img src="docs/demo.gif" width="880" alt="Holding Right Ctrl shows a map on screen. Sliding on the touchpad's edges changes volume and brightness, and drawing a circle opens the window overview.">
+
+</div>
+
+## How it works
+
+Hold **Right Ctrl** and a map appears on screen. Touch the pad, then let go of the key to get your normal touchpad back.
+
+| Part of the touchpad | What it does |
 |---|---|
-| Right edge | Slide for volume |
-| Left edge | Slide for brightness |
-| Bottom edge | Tap to skip 10 seconds, slide to skip further |
-| Top row | Up to 6 buttons: screenshot, play/pause, mute, any command |
-| Middle | Draw a shape to run an action |
-
-A map shows on screen while you hold the key, so you can see what's under your finger.
+| **Right edge** | Slide for volume |
+| **Left edge** | Slide for brightness |
+| **Bottom edge** | Tap to skip 10 seconds, slide to go further |
+| **Top row** | Up to 6 buttons: screenshot, play/pause, mute, or any command |
+| **Middle** | Draw a shape to run an action |
 
 ## Install
 
-**Ubuntu, Debian and relatives:** download the `.deb` from [Releases](https://github.com/iamahsaniqbal/ctrlpad/releases), then:
+On Ubuntu, Debian and relatives, [download the `.deb`](https://github.com/iamahsaniqbal/ctrlpad/releases/latest), then run:
 
 ```bash
 sudo apt install ~/Downloads/ctrlpad_*_all.deb
 ```
 
-Open **CtrlPad** from the app menu once. After that it starts by itself when you log in.
+Open **CtrlPad** from your app menu once. From then on it starts when you log in.
 
-To remove it: `sudo apt purge ctrlpad`
+## Make it yours
 
-## Use it
+<img src="docs/settings.png" align="right" width="330" alt="The CtrlPad settings window">
 
-1. Hold **Right Ctrl** until the map appears.
-2. Touch the pad. If a finger is already on it, lift it first.
-3. Let go of the key when you're done.
+Open **CtrlPad** to:
 
-Open **CtrlPad** to pick another key, change what the edges do, add buttons, or record your own shapes.
+- pick another key: either Ctrl, either Alt, or Menu
+- change what each edge does
+- add buttons that run any command
+- record your own shapes
 
-<img src="docs/settings.png" alt="CtrlPad settings window" width="420">
+Changes apply straight away.
 
-## Does it work on my laptop?
+### Will it work on my laptop?
 
-| | |
-|---|---|
-| Tested | Ubuntu 26.04, KDE Plasma 6.6 on Wayland, Elan touchpad |
-| Should work, not tested yet | GNOME and other desktops, X11, other touchpads |
-| Needed | systemd, PipeWire, Python 3.11 or newer; X11 or XWayland for the map |
-| KDE Plasma only | The *Show desktop* and *Window overview* actions |
+**Tested:** Ubuntu 26.04 with KDE Plasma 6.6 on Wayland.
 
-One touchpad at a time: the first one found. [Tell us how it went](https://github.com/iamahsaniqbal/ctrlpad/issues) on yours.
+**Should work:** GNOME, other desktops and X11. *Show desktop* and *Window overview* need KDE Plasma.
+
+**Needs:** systemd, PipeWire and Python 3.11 or newer.
+
+Tried it on something else? [Tell us how it went](https://github.com/iamahsaniqbal/ctrlpad/issues).
+
+<br clear="right">
 
 ## Is it safe?
 
-To notice the hold key, something has to watch the keyboard. That is one small service, `ctrlpad-input`
-([`helper.py`](ctrlpad/helper.py)), kept apart from everything else:
+Something has to watch the keyboard to notice the key you hold. In CtrlPad that's one [small service](ctrlpad/helper.py), kept apart from everything else:
 
-- It isn't root and can't become root: it runs as a throwaway user with no privileges.
-- It can only read input devices, so it can't fake typing or clicks. It has no network access and can't open your files.
-- It can only be asked to watch Ctrl, Alt or Menu. No other key is ever passed on, stored or logged.
-- Only the person at the screen can connect to it.
-- If it stops for any reason, the kernel gives the touchpad straight back.
+- **Never root.** It runs as a throwaway user and can't gain more rights.
+- **Reacts to one key.** Only the Ctrl, Alt or Menu key you chose counts. Nothing else you type is passed on, stored or logged.
+- **Cut off.** It has no network, can't open your files, and can't fake typing or clicks.
+- **Fails safe.** If it stops, your touchpad goes straight back to normal.
 
-Your own commands run as you, never as root. Known limits, and how to report a problem: [SECURITY.md](SECURITY.md).
+Known limits and how to report a problem: [SECURITY.md](SECURITY.md).
 
-## Something wrong?
+<details>
+<summary><b>Something wrong, or want to remove it?</b></summary>
+<br>
 
 ```bash
-journalctl -u ctrlpad-input     # the input service
-pkill -f "ctrlpad agent"; ctrlpad agent     # the app, with its messages in the terminal
+journalctl -u ctrlpad-input -n 30             # what the service says
+pkill -f "ctrlpad agent"; ctrlpad agent       # run the app and see its messages
+sudo apt purge ctrlpad                        # remove it
 ```
 
-Settings are in `~/.config/ctrlpad/config.json`.
+If a finger is already on the touchpad when you hold the key, lift it first. With more than one touchpad, CtrlPad uses the first it finds. Your settings are in `~/.config/ctrlpad/config.json`.
 
-## How it's built
+</details>
 
-| File | Job |
-|---|---|
-| `helper.py` | Input service: keyboard and touchpad in, finger positions out |
-| `pad.py` | What a touch means, and shape matching |
-| `agent.py` | Background app: shows the map, runs the actions |
-| `system.py` | Volume, brightness, media, desktop actions |
-| `settings.py`, `mapview.py`, `config.py` | Settings window, map drawing, settings file |
+---
 
-Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+<div align="center">
 
-## Licence and credits
+[GPL-3.0-or-later](LICENSE) · Shapes matched with the [$P recogniser](https://depts.washington.edu/acelab/proj/dollar/pdollar.html) · Inspired by ZincWolf Trackpad for macOS, not connected to it
 
-[GPL-3.0-or-later](LICENSE). Inspired by ZincWolf Trackpad for macOS; not connected to it.
-Shapes are matched with the [$P point-cloud recogniser](https://depts.washington.edu/acelab/proj/dollar/pdollar.html).
+</div>

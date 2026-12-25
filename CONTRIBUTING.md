@@ -20,6 +20,18 @@ sudo apt install --reinstall ./dist/ctrlpad_*_all.deb
 pkill -f "ctrlpad agent"; ctrlpad
 ```
 
+## Where things are
+
+| File in `ctrlpad/` | Job |
+|---|---|
+| `helper.py` | Input service: keyboard and touchpad in, finger positions out |
+| `pad.py` | What a touch means, and shape matching |
+| `agent.py` | Background app: shows the map, runs the actions |
+| `system.py` | Volume, brightness, media, desktop actions |
+| `settings.py`, `mapview.py`, `config.py` | Settings window, map drawing, settings file |
+
+`docs/video.py` makes the video, animation and screenshot from the app's own drawing code.
+
 ## Good to know
 
 - `helper.py` can see the keyboard. Keep it small, and read [SECURITY.md](SECURITY.md) before changing it.
