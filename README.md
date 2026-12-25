@@ -8,7 +8,7 @@
 
 Volume, brightness, media, your own buttons, and shapes you draw. For Linux.
 
-[![Release](https://img.shields.io/github/v/release/iamahsaniqbal/ctrlpad?color=3daee9&label=release)](https://github.com/iamahsaniqbal/ctrlpad/releases/latest) [![CI](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml/badge.svg)](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml) [![Licence](https://img.shields.io/github/license/iamahsaniqbal/ctrlpad?color=3daee9&label=licence)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/iamahsaniqbal/ctrlpad?label=release&color=3daee9)](https://github.com/iamahsaniqbal/ctrlpad/releases/latest) [![CI](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml/badge.svg)](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml) [![Licence](https://img.shields.io/github/license/iamahsaniqbal/ctrlpad?label=licence&color=3daee9)](LICENSE)
 
 [**Download**](https://github.com/iamahsaniqbal/ctrlpad/releases/latest) · [Watch the 1-minute guide](docs/ctrlpad-guide.mp4) · [Is it safe?](#is-it-safe) · [Contribute](CONTRIBUTING.md)
 
