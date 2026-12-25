@@ -1,0 +1,37 @@
+[Unit]
+Description=Anamil input service
+
+[Service]
+ExecStart=/usr/bin/anamil input
+Restart=on-failure
+RestartSec=2
+
+# It can see the keyboard, so it gets nothing else: no root, no network, no files, no other devices.
+DynamicUser=yes
+SupplementaryGroups=input
+RuntimeDirectory=anamil
+DevicePolicy=closed
+DeviceAllow=char-input r
+CapabilityBoundingSet=
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ProtectHome=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

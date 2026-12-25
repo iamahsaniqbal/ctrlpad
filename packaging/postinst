@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    py3compile -p anamil || true
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        systemctl enable anamil-input.service || true
+        systemctl restart anamil-input.service || echo "anamil: the input service didn't start, see: journalctl -u anamil-input" >&2
+    fi
+fi

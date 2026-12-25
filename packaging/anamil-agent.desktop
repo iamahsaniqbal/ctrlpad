@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Anamil
+Comment=Runs the control pad in the background
+Exec=anamil agent
+TryExec=anamil
+Icon=anamil
