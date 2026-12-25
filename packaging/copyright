@@ -1,9 +1,9 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: PadLayer
-Source: https://github.com/iamahsaniqbal/padlayer
+Upstream-Name: HoldPad
+Source: https://github.com/iamahsaniqbal/holdpad
 
 Files: *
-Copyright: 2026 PadLayer contributors
+Copyright: 2026 HoldPad contributors
 License: GPL-3+
  This program is free software: you can redistribute it and/or modify it under
  the terms of the GNU General Public License as published by the Free Software

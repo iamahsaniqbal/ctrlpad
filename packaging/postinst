@@ -1,10 +1,10 @@
 #!/bin/sh
 set -e
 if [ "$1" = configure ]; then
-    py3compile -p padlayer || true
+    py3compile -p holdpad || true
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload
-        systemctl enable padlayer-input.service || true
-        systemctl restart padlayer-input.service || echo "padlayer: the input service didn't start, see: journalctl -u padlayer-input" >&2
+        systemctl enable holdpad-input.service || true
+        systemctl restart holdpad-input.service || echo "holdpad: the input service didn't start, see: journalctl -u holdpad-input" >&2
     fi
 fi

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. The most useful thing right now is **trying PadLayer on your laptop** and telling us how it went,
+Thanks for helping. The most useful thing right now is **trying HoldPad on your laptop** and telling us how it went,
 especially on GNOME, Fedora, Arch, or with an unusual touchpad.
 
 ## Set up
@@ -16,8 +16,8 @@ To try a change for real, build and install the package:
 
 ```bash
 ./build-deb.sh
-sudo apt install --reinstall ./dist/padlayer_*_all.deb
-pkill -f "padlayer agent"; padlayer
+sudo apt install --reinstall ./dist/holdpad_*_all.deb
+pkill -f "holdpad agent"; holdpad
 ```
 
 ## Good to know

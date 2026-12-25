@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=PadLayer
+Name=HoldPad
 GenericName=Touchpad Control Pad
 Comment=Hold a key to turn the touchpad into a control pad
-Exec=padlayer settings
-Icon=padlayer
+Exec=holdpad settings
+Icon=holdpad
 Categories=Settings;HardwareSettings;Qt;
 Keywords=touchpad;trackpad;gestures;volume;brightness;shortcuts;

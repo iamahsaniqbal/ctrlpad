@@ -20,6 +20,6 @@ body:
       label: Output of these two commands
       description: The log never contains what you type.
       value: |
-        padlayer --version
-        journalctl -u padlayer-input -n 30 --no-pager
+        holdpad --version
+        journalctl -u holdpad-input -n 30 --no-pager
       render: text

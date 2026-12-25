@@ -25,7 +25,7 @@ class Map(QWidget):
                          | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self.setWindowTitle("PadLayer")
+        self.setWindowTitle("HoldPad")
         self.agent = agent
 
     def open(self):
@@ -67,7 +67,7 @@ class Agent:
         try:
             cfg = config.load()
         except (OSError, ValueError) as error:
-            print(f"padlayer: keeping the previous settings, can't read {config.path()}: {error}", file=sys.stderr)
+            print(f"holdpad: keeping the previous settings, can't read {config.path()}: {error}", file=sys.stderr)
             return
         self.cfg = cfg
         self.pad.cfg = cfg
@@ -163,8 +163,8 @@ def main():
     app = QApplication([sys.argv[0], "-platform", "xcb" if os.environ.get("DISPLAY") else "offscreen"])
     app.setQuitOnLastWindowClosed(False)
     runtime = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation)
-    lock = QLockFile(os.path.join(runtime, "padlayer.lock"))
+    lock = QLockFile(os.path.join(runtime, "holdpad.lock"))
     if not lock.tryLock(0):
-        sys.exit("padlayer is already running")
+        sys.exit("holdpad is already running")
     agent = Agent()  # noqa: F841 - must stay alive
     sys.exit(app.exec())

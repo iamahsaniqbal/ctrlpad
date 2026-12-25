@@ -1,15 +1,15 @@
 [Unit]
-Description=PadLayer input service
+Description=HoldPad input service
 
 [Service]
-ExecStart=/usr/bin/padlayer input
+ExecStart=/usr/bin/holdpad input
 Restart=on-failure
 RestartSec=2
 
 # It can see the keyboard, so it gets nothing else: no root, no network, no files, no other devices.
 DynamicUser=yes
 SupplementaryGroups=input
-RuntimeDirectory=padlayer
+RuntimeDirectory=holdpad
 DevicePolicy=closed
 DeviceAllow=char-input r
 CapabilityBoundingSet=

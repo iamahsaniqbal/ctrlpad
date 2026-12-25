@@ -1,12 +1,12 @@
 # Security
 
-PadLayer has a service that can see the keyboard, so security reports get looked at first.
+HoldPad has a service that can see the keyboard, so security reports get looked at first.
 
 **Report a problem privately:** use *Report a vulnerability* on this repo's **Security** tab. Please don't open a public issue.
 
 ## What must stay true
 
-- The input service (`padlayer/helper.py`) is never root and can't gain privileges.
+- The input service (`holdpad/helper.py`) is never root and can't gain privileges.
 - It has read-only access to input devices, no network, and no access to your files.
 - No key other than the chosen Ctrl, Alt or Menu key is ever sent, stored or logged.
 - Only the person at the screen can connect to it.

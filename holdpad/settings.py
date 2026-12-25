@@ -180,7 +180,7 @@ class ShapeDialog(QDialog):
         same = match(path, self.shapes) if big_enough else None
         self.hint.setText(
             "Too small. Draw it bigger." if not big_enough
-            else f"This looks a lot like “{same['name']}”. PadLayer may mix them up." if same else " "
+            else f"This looks a lot like “{same['name']}”. HoldPad may mix them up." if same else " "
         )
         self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(big_enough)
 
@@ -189,7 +189,7 @@ class Settings(QWidget):
     def __init__(self, cfg):
         super().__init__()
         self.cfg = cfg
-        self.setWindowTitle("PadLayer")
+        self.setWindowTitle("HoldPad")
         self.preview = Preview(cfg)
         body = QWidget()
         page = QVBoxLayout(body)
@@ -222,7 +222,7 @@ class Settings(QWidget):
                 name = f.read()
             return f"Ready. Using {name}." if name else "No touchpad found on this computer."
         except OSError:
-            return "The PadLayer input service isn't running. Start it with: systemctl start padlayer-input"
+            return "The HoldPad input service isn't running. Start it with: systemctl start holdpad-input"
 
     def basics(self):
         form = QFormLayout()
@@ -289,24 +289,24 @@ class Settings(QWidget):
         try:
             config.save(self.cfg)
         except OSError as error:
-            QMessageBox.warning(self, "PadLayer", f"Couldn't save your settings: {error}")
+            QMessageBox.warning(self, "HoldPad", f"Couldn't save your settings: {error}")
 
 
 def main():
     app = QApplication(sys.argv[:1])
-    app.setApplicationDisplayName("PadLayer")
-    app.setDesktopFileName("padlayer")
-    app.setWindowIcon(QIcon.fromTheme("padlayer"))
+    app.setApplicationDisplayName("HoldPad")
+    app.setDesktopFileName("holdpad")
+    app.setWindowIcon(QIcon.fromTheme("holdpad"))
     try:
         cfg = config.load()
     except (OSError, ValueError) as error:
         broken = config.path()
         kept = broken.with_suffix(".broken.json")
         os.replace(broken, kept)
-        QMessageBox.warning(None, "PadLayer", f"Your settings file couldn't be read, so PadLayer is starting fresh.\n"
+        QMessageBox.warning(None, "HoldPad", f"Your settings file couldn't be read, so HoldPad is starting fresh.\n"
                                              f"The old file is kept at {kept}\n\n{error}")
         cfg = config.defaults()
-    QProcess.startDetached("padlayer", ["agent"])  # does nothing if it's already running
+    QProcess.startDetached("holdpad", ["agent"])  # does nothing if it's already running
     window = Settings(copy.deepcopy(cfg))
     window.show()
     sys.exit(app.exec())

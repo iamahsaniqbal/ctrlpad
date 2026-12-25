@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from padlayer import config, pad
+from holdpad import config, pad
 
 
 @pytest.fixture

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=PadLayer
+Name=HoldPad
 Comment=Runs the control pad in the background
-Exec=padlayer agent
-TryExec=padlayer
-Icon=padlayer
+Exec=holdpad agent
+TryExec=holdpad
+Icon=holdpad
