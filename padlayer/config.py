@@ -1,4 +1,5 @@
-"""Settings: ~/.config/anamil/config.json, plus the names and icons of every action."""
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Settings: ~/.config/padlayer/config.json, plus the names and icons of every action."""
 import json
 import math
 import os
@@ -6,7 +7,7 @@ from pathlib import Path
 
 from .pad import POINTS, normalise
 
-RUN_DIR = "/run/anamil"  # made by the input service
+RUN_DIR = "/run/padlayer"  # made by the input service
 SOCKET = RUN_DIR + "/input.sock"
 
 KEYS = {
@@ -58,7 +59,7 @@ def _item(do, name=None, command=""):
 
 def path():
     base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return Path(base) / "anamil" / "config.json"
+    return Path(base) / "padlayer" / "config.json"
 
 
 def clean(raw):

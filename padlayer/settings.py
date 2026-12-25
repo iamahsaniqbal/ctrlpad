@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The settings window. Every change is saved at once and the background app picks it up."""
 import copy
 import os
@@ -179,7 +180,7 @@ class ShapeDialog(QDialog):
         same = match(path, self.shapes) if big_enough else None
         self.hint.setText(
             "Too small. Draw it bigger." if not big_enough
-            else f"This looks a lot like “{same['name']}”. Anamil may mix them up." if same else " "
+            else f"This looks a lot like “{same['name']}”. PadLayer may mix them up." if same else " "
         )
         self.buttons.button(QDialogButtonBox.StandardButton.Save).setEnabled(big_enough)
 
@@ -188,7 +189,7 @@ class Settings(QWidget):
     def __init__(self, cfg):
         super().__init__()
         self.cfg = cfg
-        self.setWindowTitle("Anamil")
+        self.setWindowTitle("PadLayer")
         self.preview = Preview(cfg)
         body = QWidget()
         page = QVBoxLayout(body)
@@ -221,7 +222,7 @@ class Settings(QWidget):
                 name = f.read()
             return f"Ready. Using {name}." if name else "No touchpad found on this computer."
         except OSError:
-            return "The Anamil input service isn't running. Start it with: systemctl start anamil-input"
+            return "The PadLayer input service isn't running. Start it with: systemctl start padlayer-input"
 
     def basics(self):
         form = QFormLayout()
@@ -288,24 +289,24 @@ class Settings(QWidget):
         try:
             config.save(self.cfg)
         except OSError as error:
-            QMessageBox.warning(self, "Anamil", f"Couldn't save your settings: {error}")
+            QMessageBox.warning(self, "PadLayer", f"Couldn't save your settings: {error}")
 
 
 def main():
     app = QApplication(sys.argv[:1])
-    app.setApplicationDisplayName("Anamil")
-    app.setDesktopFileName("anamil")
-    app.setWindowIcon(QIcon.fromTheme("anamil"))
+    app.setApplicationDisplayName("PadLayer")
+    app.setDesktopFileName("padlayer")
+    app.setWindowIcon(QIcon.fromTheme("padlayer"))
     try:
         cfg = config.load()
     except (OSError, ValueError) as error:
         broken = config.path()
         kept = broken.with_suffix(".broken.json")
         os.replace(broken, kept)
-        QMessageBox.warning(None, "Anamil", f"Your settings file couldn't be read, so Anamil is starting fresh.\n"
+        QMessageBox.warning(None, "PadLayer", f"Your settings file couldn't be read, so PadLayer is starting fresh.\n"
                                              f"The old file is kept at {kept}\n\n{error}")
         cfg = config.defaults()
-    QProcess.startDetached("anamil", ["agent"])  # does nothing if it's already running
+    QProcess.startDetached("padlayer", ["agent"])  # does nothing if it's already running
     window = Settings(copy.deepcopy(cfg))
     window.show()
     sys.exit(app.exec())

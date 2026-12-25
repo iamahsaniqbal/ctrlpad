@@ -6,7 +6,7 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-from anamil import agent, config, system
+from padlayer import agent, config, system
 
 
 @pytest.fixture(scope="session")

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Runs in the background as you: listens to the input service, shows the map, does the actions."""
 import json
 import os
@@ -24,7 +25,7 @@ class Map(QWidget):
                          | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self.setWindowTitle("Anamil")
+        self.setWindowTitle("PadLayer")
         self.agent = agent
 
     def open(self):
@@ -66,7 +67,7 @@ class Agent:
         try:
             cfg = config.load()
         except (OSError, ValueError) as error:
-            print(f"anamil: keeping the previous settings, can't read {config.path()}: {error}", file=sys.stderr)
+            print(f"padlayer: keeping the previous settings, can't read {config.path()}: {error}", file=sys.stderr)
             return
         self.cfg = cfg
         self.pad.cfg = cfg
@@ -162,8 +163,8 @@ def main():
     app = QApplication([sys.argv[0], "-platform", "xcb" if os.environ.get("DISPLAY") else "offscreen"])
     app.setQuitOnLastWindowClosed(False)
     runtime = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation)
-    lock = QLockFile(os.path.join(runtime, "anamil.lock"))
+    lock = QLockFile(os.path.join(runtime, "padlayer.lock"))
     if not lock.tryLock(0):
-        sys.exit("anamil is already running")
+        sys.exit("padlayer is already running")
     agent = Agent()  # noqa: F841 - must stay alive
     sys.exit(app.exec())

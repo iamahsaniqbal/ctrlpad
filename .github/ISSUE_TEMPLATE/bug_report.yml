@@ -1,0 +1,25 @@
+name: Something doesn't work
+description: Tell us what happened and on which laptop
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Laptop, Linux version and desktop
+      placeholder: ThinkPad T14, Ubuntu 26.04, KDE Plasma 6.6 on Wayland
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Output of these two commands
+      description: The log never contains what you type.
+      value: |
+        padlayer --version
+        journalctl -u padlayer-input -n 30 --no-pager
+      render: text

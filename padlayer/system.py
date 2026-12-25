@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Does things on the computer: volume, brightness, media, desktop actions, commands."""
 import os
 import shutil

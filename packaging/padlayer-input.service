@@ -1,15 +1,15 @@
 [Unit]
-Description=Anamil input service
+Description=PadLayer input service
 
 [Service]
-ExecStart=/usr/bin/anamil input
+ExecStart=/usr/bin/padlayer input
 Restart=on-failure
 RestartSec=2
 
 # It can see the keyboard, so it gets nothing else: no root, no network, no files, no other devices.
 DynamicUser=yes
 SupplementaryGroups=input
-RuntimeDirectory=anamil
+RuntimeDirectory=padlayer
 DevicePolicy=closed
 DeviceAllow=char-input r
 CapabilityBoundingSet=

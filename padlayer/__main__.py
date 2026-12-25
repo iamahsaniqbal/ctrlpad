@@ -1,8 +1,9 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 import sys
 
 from . import __version__
 
-USAGE = """usage: anamil [settings | agent | input | --version]
+USAGE = """usage: padlayer [settings | agent | input | --version]
 
   settings  open the settings window (default)
   agent     run in the background (starts by itself when you log in)

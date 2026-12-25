@@ -1,4 +1,5 @@
-"""The input service: the only part of Anamil that can see the keyboard.
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The input service: the only part of PadLayer that can see the keyboard.
 
 It watches for one modifier key. While that key is held it takes the touchpad away from the
 desktop and sends finger positions to the app of whoever is logged in at the screen.

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Turns finger positions into what the user meant. No Qt, no devices, no I/O.
 
 Positions come in as fractions of the pad (0..1, origin top left); distances are in mm.

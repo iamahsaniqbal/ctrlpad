@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Draws the control pad: used by the on-screen map and by the preview in the settings window."""
 from functools import lru_cache
 

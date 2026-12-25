@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Anamil
+Name=PadLayer
 Comment=Runs the control pad in the background
-Exec=anamil agent
-TryExec=anamil
-Icon=anamil
+Exec=padlayer agent
+TryExec=padlayer
+Icon=padlayer

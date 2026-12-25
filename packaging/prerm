@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
 if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
-    systemctl disable --now anamil-input.service || true
+    systemctl disable --now padlayer-input.service || true
 fi
-py3clean -p anamil || true
+py3clean -p padlayer || true
