@@ -40,14 +40,19 @@ _CIRCLE = [(math.cos(i * math.tau / 40), math.sin(i * math.tau / 40)) for i in r
 _TICK = [(0, 0.55), (0.35, 0.9), (1, 0)]
 
 
+def on_kde():
+    return "KDE" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")
+
+
 def defaults():
+    buttons = ("screenshot", "show_desktop", "play_pause", "mute")
     return {
         "key": "KEY_RIGHTCTRL",
         "map": True,
         "edges": {"left": "brightness", "right": "volume", "bottom": "seek"},
-        "buttons": [_item(do) for do in ("screenshot", "show_desktop", "play_pause", "mute")],
+        "buttons": [_item(do) for do in buttons if on_kde() or do not in KDE_ONLY],
         "shapes": [
-            _item("overview", "Circle") | {"points": normalise(_CIRCLE)},
+            _item("overview" if on_kde() else "play_pause", "Circle") | {"points": normalise(_CIRCLE)},
             _item("screenshot", "Tick") | {"points": normalise(_TICK)},
         ],
     }

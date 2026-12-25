@@ -8,7 +8,7 @@
 
 Volume, brightness, media, your own buttons, and shapes you draw. For Linux.
 
-[![Release](https://img.shields.io/github/v/release/iamahsaniqbal/ctrlpad?label=release&color=3daee9)](https://github.com/iamahsaniqbal/ctrlpad/releases/latest) [![CI](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml/badge.svg)](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml) [![Licence](https://img.shields.io/github/license/iamahsaniqbal/ctrlpad?label=licence&color=3daee9)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/iamahsaniqbal/ctrlpad?label=release&color=3daee9)](https://github.com/iamahsaniqbal/ctrlpad/releases/latest) [![CI](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml/badge.svg)](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/ci.yml) [![Distros](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/distros.yml/badge.svg?branch=main)](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/distros.yml?query=branch%3Amain) [![Licence](https://img.shields.io/github/license/iamahsaniqbal/ctrlpad?label=licence&color=3daee9)](LICENSE)
 
 [**Download**](https://github.com/iamahsaniqbal/ctrlpad/releases/latest) · [Watch the 1-minute guide](docs/ctrlpad-guide.mp4) · [Is it safe?](#is-it-safe) · [Contribute](CONTRIBUTING.md)
 
@@ -30,11 +30,38 @@ Hold **Right Ctrl** and a map appears on screen. Touch the pad, then let go of t
 
 ## Install
 
-On Ubuntu, Debian and relatives, [download the `.deb`](https://github.com/iamahsaniqbal/ctrlpad/releases/latest), then run:
+**Ubuntu, Debian, Linux Mint:** [download the `.deb`](https://github.com/iamahsaniqbal/ctrlpad/releases/latest), then run:
 
 ```bash
 sudo apt install ~/Downloads/ctrlpad_*_all.deb
 ```
+
+<details>
+<summary><b>Fedora, Arch, openSUSE</b></summary>
+<br>
+
+Install what it needs:
+
+```bash
+# Fedora
+sudo dnf install git python3-evdev python3-pyqt6 wireplumber adwaita-icon-theme
+# Arch
+sudo pacman -S --needed git python-evdev python-pyqt6 qt6-svg wireplumber adwaita-icon-theme
+# openSUSE Tumbleweed
+sudo zypper install git python3-evdev python3-PyQt6 wireplumber adwaita-icon-theme
+```
+
+Then CtrlPad itself:
+
+```bash
+git clone https://github.com/iamahsaniqbal/ctrlpad
+cd ctrlpad
+sudo ./install.sh
+```
+
+To update, run `git pull` and `sudo ./install.sh` again. To remove it, `sudo ./install.sh --remove`.
+
+</details>
 
 Open **CtrlPad** from your app menu once. From then on it starts when you log in.
 
@@ -53,11 +80,13 @@ Changes apply straight away.
 
 ### Will it work on my laptop?
 
-**Tested:** Ubuntu 26.04 with KDE Plasma 6.6 on Wayland.
+**Tested on every change:** Ubuntu 24.04 and 26.04, Debian 12 and 13, Linux Mint 22 (its packages on Ubuntu 24.04), Fedora, Arch and openSUSE Tumbleweed, and the window managers of KDE Plasma, GNOME, Xfce and Sway. [See the results](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/distros.yml?query=branch%3Amain). These tests use a virtual keyboard, touchpad and speaker.
 
-**Should work:** GNOME, other desktops and X11. *Show desktop* and *Window overview* need KDE Plasma.
+**Tested on a real laptop:** ThinkPad, Ubuntu 26.04, KDE Plasma 6.6 on Wayland.
 
-**Needs:** systemd, PipeWire and Python 3.11 or newer.
+**Needs:** systemd, PipeWire and Python 3.11 or newer. *Show desktop* and *Window overview* need KDE Plasma.
+
+**Won't work:** Ubuntu 22.04 (Python is too old), RHEL and its relatives (no `python3-evdev` package), and systems without systemd, like Alpine or Void.
 
 Tried it on something else? [Tell us how it went](https://github.com/iamahsaniqbal/ctrlpad/issues).
 
@@ -81,7 +110,7 @@ Known limits and how to report a problem: [SECURITY.md](SECURITY.md).
 ```bash
 journalctl -u ctrlpad-input -n 30             # what the service says
 pkill -f "ctrlpad agent"; ctrlpad agent       # run the app and see its messages
-sudo apt purge ctrlpad                        # remove it
+sudo apt purge ctrlpad                        # remove it, if you installed the .deb
 ```
 
 If a finger is already on the touchpad when you hold the key, lift it first. With more than one touchpad, CtrlPad uses the first it finds. Your settings are in `~/.config/ctrlpad/config.json`.

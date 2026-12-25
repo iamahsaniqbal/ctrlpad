@@ -1,0 +1,38 @@
+name: Distros
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.image }} ${{ matrix.desktop }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:24.04", "ubuntu:26.04", "debian:12", "debian:13", "linuxmintd/mint22-amd64", "fedora:latest", "archlinux:latest", "opensuse/tumbleweed:latest"]
+        desktop: [x11]
+        include:
+          - {image: "fedora:latest", desktop: gnome}
+          - {image: "fedora:latest", desktop: kde}
+          - {image: "fedora:latest", desktop: sway}
+          - {image: "fedora:latest", desktop: xfce}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Allow virtual devices
+        run: sudo modprobe uinput || { sudo apt-get update && sudo apt-get install -y "linux-modules-extra-$(uname -r)" && sudo modprobe uinput; }
+      - run: tests/distro.sh "${{ matrix.image }}" "${{ matrix.desktop }}"
+        timeout-minutes: 12
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        if: always()
+        with:
+          name: pictures-${{ strategy.job-index }}
+          path: pictures/*.png
+          if-no-files-found: ignore

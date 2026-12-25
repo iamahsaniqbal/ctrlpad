@@ -7,7 +7,8 @@ from ctrlpad import config, pad
 
 
 @pytest.fixture
-def p():
+def p(monkeypatch):
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", "KDE")  # for four buttons
     return pad.Pad(config.defaults(), 100, 60)
 
 
@@ -82,6 +83,13 @@ def test_config_survives_bad_values(tmp_path, monkeypatch):
     assert cfg["edges"] == {"left": "brightness", "right": "seek", "bottom": "seek"}
     assert len(cfg["buttons"]) == config.MAX_BUTTONS and cfg["buttons"][0]["do"] == "mute"
     assert cfg["shapes"] == []
+
+
+@pytest.mark.parametrize("desktop,works", [("ubuntu:GNOME", set()), ("", set()), ("KDE", config.KDE_ONLY)])
+def test_defaults_only_use_what_works_on_the_desktop(monkeypatch, desktop, works):
+    monkeypatch.setenv("XDG_CURRENT_DESKTOP", desktop)
+    cfg = config.defaults()
+    assert {item["do"] for item in cfg["buttons"] + cfg["shapes"]} & config.KDE_ONLY == works
 
 
 def test_config_round_trip(tmp_path, monkeypatch):

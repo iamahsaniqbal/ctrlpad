@@ -162,6 +162,7 @@ def main():
     # XWayland on purpose: Wayland has no way, on every desktop, to place a window or keep it on top.
     app = QApplication([sys.argv[0], "-platform", "xcb" if os.environ.get("DISPLAY") else "offscreen"])
     app.setQuitOnLastWindowClosed(False)
+    mapview.use_fallback_icons()
     runtime = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation)
     lock = QLockFile(os.path.join(runtime, "ctrlpad.lock"))
     if not lock.tryLock(0):

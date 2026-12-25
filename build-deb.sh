@@ -29,7 +29,7 @@ Architecture: all
 Maintainer: CtrlPad contributors <iamahsaniqbal@users.noreply.github.com>
 Homepage: https://github.com/iamahsaniqbal/ctrlpad
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
-Depends: python3 (>= 3.11), python3-evdev, python3-pyqt6, wireplumber, libsystemd0, systemd
+Depends: python3 (>= 3.11), python3-evdev, python3-pyqt6, wireplumber, libsystemd0, systemd, adwaita-icon-theme, qt6-svg-plugins | libqt6svg6 (<< 6.8)
 Recommends: xwayland
 Description: Hold a key to turn the touchpad into a control pad
  While the key is held, the edges of the touchpad control volume, brightness

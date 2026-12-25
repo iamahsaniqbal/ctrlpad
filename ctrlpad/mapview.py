@@ -15,17 +15,25 @@ DIM = QColor(255, 255, 255, 170)
 GAP = 5
 
 
+def use_fallback_icons():
+    """For desktops without an icon theme of their own, or with an incomplete one."""
+    QIcon.setFallbackThemeName("Adwaita")
+
+
 @lru_cache(maxsize=64)
-def icon(name, size, ratio):
-    """A theme icon in the map's text colour, whatever colour the theme drew it in."""
-    pixmap = QIcon.fromTheme(name + "-symbolic", QIcon.fromTheme(name)).pixmap(size, size)
+def icon(name, size, ratio, colour=TEXT.rgba()):
+    """A theme icon in one colour, whatever colour the theme drew it in."""
+    found = QIcon.fromTheme(name + "-symbolic", QIcon.fromTheme(name))
+    if found.isNull() and name == "brightness-high":
+        found = QIcon.fromTheme("display-brightness-symbolic")  # what GNOME calls it
+    pixmap = found.pixmap(size, size)
     big = QPixmap(round(size * ratio), round(size * ratio))
     big.fill(Qt.GlobalColor.transparent)
     p = QPainter(big)
     p.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
     p.drawPixmap(big.rect(), pixmap)
     p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-    p.fillRect(big.rect(), TEXT)
+    p.fillRect(big.rect(), QColor.fromRgba(colour))
     p.end()
     big.setDevicePixelRatio(ratio)
     return big

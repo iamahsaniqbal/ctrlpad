@@ -12,6 +12,8 @@ python3 -m pytest
 
 The tests use a fake keyboard and touchpad, so they never touch your real ones.
 
+On GitHub, `tests/distro.sh` also installs CtrlPad on each Linux distribution in `.github/workflows/distros.yml` and uses it there with a virtual keyboard, touchpad and speaker. To add a distribution, add it to both files.
+
 To try a change for real, build and install the package:
 
 ```bash

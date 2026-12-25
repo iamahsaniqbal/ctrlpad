@@ -17,18 +17,24 @@ from .pad import match, normalise
 EDGE_NAMES = {"left": "Left edge", "right": "Right edge", "bottom": "Bottom edge"}
 
 
+def themed(widget, name):
+    """The desktop's icon. If it only has a plain one, that in the colour of the text."""
+    if not name or QIcon.hasThemeIcon(name):
+        return QIcon.fromTheme(name)
+    return QIcon(mapview.icon(name, 16, widget.devicePixelRatioF(), widget.palette().text().color().rgba()))
+
+
 def combo(choices, current, name):
     box = QComboBox()
     box.setAccessibleName(name)
     for key, (label, icon) in choices.items():
-        box.addItem(QIcon.fromTheme(icon), label, key)
+        box.addItem(themed(box, icon), label, key)
     box.setCurrentIndex(max(0, box.findData(current)))
     return box
 
 
 def action_choices(current=None):
-    kde = "KDE" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")
-    return {k: v for k, v in config.ACTIONS.items() if kde or k not in config.KDE_ONLY or k == current}
+    return {k: v for k, v in config.ACTIONS.items() if config.on_kde() or k not in config.KDE_ONLY or k == current}
 
 
 def stroke(points, box):
@@ -89,7 +95,7 @@ class Row(QWidget):
         self.command = QLineEdit(item["command"], placeholderText="Command, e.g. konsole")
         self.command.setAccessibleName("Command")
         self.command.setVisible(item["do"] == "command")
-        remove = QToolButton(icon=QIcon.fromTheme("list-remove"), toolTip="Remove", autoRaise=True)
+        remove = QToolButton(icon=themed(self, "list-remove"), toolTip="Remove", autoRaise=True)
         remove.setAccessibleName("Remove")
         for widget, stretch in ((self.name, 0), (self.do, 1), (self.command, 2), (remove, 0)):
             line.addWidget(widget, stretch)
@@ -244,7 +250,7 @@ class Settings(QWidget):
         layout.addWidget(QLabel(hint, wordWrap=True))
         rows = QVBoxLayout()
         layout.addLayout(rows)
-        button = QPushButton(QIcon.fromTheme("list-add"), add)
+        button = QPushButton(themed(self, "list-add"), add)
         button.clicked.connect(slot)
         layout.addWidget(button, alignment=Qt.AlignmentFlag.AlignLeft)
         self.lists[kind] = rows, button
@@ -296,6 +302,7 @@ def main():
     app = QApplication(sys.argv[:1])
     app.setApplicationDisplayName("CtrlPad")
     app.setDesktopFileName("ctrlpad")
+    mapview.use_fallback_icons()
     app.setWindowIcon(QIcon.fromTheme("ctrlpad"))
     try:
         cfg = config.load()
