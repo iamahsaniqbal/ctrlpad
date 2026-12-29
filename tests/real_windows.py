@@ -184,13 +184,10 @@ def devices():
 
 # A player as Windows sees it, without the sound: that machine has nothing to play sound on.
 PLAYER = """
-Add-Type -ReferencedAssemblies ($env:windir + '\\System32\\WinMetadata\\Windows.Media.winmd'),
-    ($env:windir + '\\System32\\WinMetadata\\Windows.Foundation.winmd'), 'System.Runtime',
-    'System.Runtime.WindowsRuntime', 'System.Runtime.InteropServices.WindowsRuntime' -TypeDefinition '
 using System;
 using Windows.Media;
-public static class Player {
-    public static void Run() {
+static class Player {
+    public static void Main() {
         var player = new Windows.Media.Playback.MediaPlayer();
         player.CommandManager.IsEnabled = false;
         var keys = player.SystemMediaTransportControls;
@@ -213,14 +210,22 @@ public static class Player {
         System.Threading.Thread.Sleep(60000);
         GC.KeepAlive(player);
     }
-}'
-[Player]::Run()
+}
 """
 
 
 def media():
     """Pauses and skips in another program's player, through Windows."""
-    player = subprocess.Popen(["powershell", "-NoProfile", "-Command", PLAYER])
+    source, program = (os.path.join(os.environ["TEMP"], "player" + end) for end in (".cs", ".exe"))
+    with open(source, "w") as f:
+        f.write(PLAYER)
+    windows = os.environ["SystemRoot"]
+    subprocess.run([windows + r"\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "/nologo", "/out:" + program,
+                    rf"/r:{windows}\System32\WinMetadata\Windows.Media.winmd",
+                    rf"/r:{windows}\System32\WinMetadata\Windows.Foundation.winmd",
+                    "/r:System.Runtime.dll", "/r:System.Runtime.WindowsRuntime.dll",
+                    "/r:System.Runtime.InteropServices.WindowsRuntime.dll", source], check=True)
+    player = subprocess.Popen([program])
     system = winsystem.System()
 
     def now():
