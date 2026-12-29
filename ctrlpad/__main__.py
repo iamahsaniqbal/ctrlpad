@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import faulthandler
 import os
 import sys
+import time
 import traceback
 
 from . import __version__
@@ -17,9 +19,13 @@ def log_to_file():
     folder = os.path.join(os.environ["LOCALAPPDATA"], "ctrlpad")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, "log.txt")
-    full = os.path.exists(path) and os.path.getsize(path) > 100_000
-    sys.stdout = sys.stderr = open(path, "w" if full else "a", buffering=1, encoding="utf-8")
+    if os.path.exists(path) and os.path.getsize(path) > 100_000:
+        open(path, "w").close()
+    sys.stdout = sys.stderr = open(path, "a", buffering=1, encoding="utf-8")
     sys.excepthook = traceback.print_exception  # Qt would otherwise send these to the console
+    faulthandler.enable(sys.stderr)
+    print(f"\n{time.strftime('%Y-%m-%d %H:%M')} CtrlPad {__version__} {' '.join(sys.argv[1:2])},",
+          "Windows {}.{}.{}".format(*sys.getwindowsversion()[:3]))
 
 
 def main():

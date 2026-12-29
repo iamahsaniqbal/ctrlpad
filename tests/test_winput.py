@@ -137,9 +137,19 @@ def test_a_resting_palm_does_not_get_in_the_way(held):
 def test_waits_for_a_finger_that_was_already_there(pc):
     pc.touch((1, 0.5, 0.5))
     pc.press()
-    pc.wait(1)
+    for _ in range(50):
+        pc.wait(0.02)
+        pc.touch((1, 0.5, 0.5))
     assert pc.new() == [] and not pc.swallow("move")
     pc.touch((1, 0.5, 0.5, False, True))
+    assert pc.new() == [START]
+
+
+def test_a_lift_we_never_heard_of_does_not_block_the_next_hold(pc):
+    pc.touch((1, 0.5, 0.5))  # then the screen is locked, and the finger lifts there
+    pc.now += 5
+    pc.press()
+    pc.wait(0.2)
     assert pc.new() == [START]
 
 
@@ -197,13 +207,17 @@ def test_a_click_during_the_hold_never_shows(held):
 def test_a_late_tap_after_letting_go_never_shows(held):
     held.touch((1, 0.5, 0.5))
     held.let_go()
-    assert not held.swallow("move") and held.swallow("down", "left")  # the pointer is free, the finger still down
-    held.wait(5)
+    assert not held.swallow("move") and held.swallow("down", "left")
     held.touch((1, 0.5, 0.5, False, True))
-    held.wait(0.28)
+    held.wait(0.48)
     assert held.swallow("up", "left") and held.swallow("down", "left")
-    held.wait(0.04)
-    assert not held.swallow("down", "right") and not held.busy
+
+
+def test_a_finger_left_on_the_touchpad_does_not_block_the_mouse(held):
+    held.touch((1, 0.5, 0.5))
+    held.let_go()
+    held.wait(0.52)
+    assert not held.swallow("down", "left") and not held.swallow("wheel") and not held.busy
 
 
 def test_a_moment_in_several_reports():

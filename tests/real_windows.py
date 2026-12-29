@@ -2,6 +2,7 @@
 """Uses CtrlPad on a Windows machine with a real keyboard queue, mouse hook and screen.
 
     python tests/real_windows.py app                      this code
+    python tests/real_windows.py media                    pausing and skipping in a real player
     python tests/real_windows.py installed ctrlpad.exe    the installed program
 
 Run by .github/workflows/ci.yml. Not for your own computer: it presses keys, clicks and changes your settings.
@@ -9,9 +10,11 @@ That machine has no touchpad, so finger positions are handed to the rules in win
 """
 import ctypes
 import os
+import pathlib
 import subprocess
 import sys
 import time
+import wave
 from ctypes import wintypes
 
 if not os.environ.get("CI"):
@@ -27,6 +30,18 @@ from ctrlpad.winput import Contact
 user32 = ctypes.WinDLL("user32")
 MOVE, DOWN, UP = 1, 2, 4
 PRESSED = os.path.join(os.environ["TEMP"], "ctrlpad-pressed")
+
+
+broken = []
+
+
+def complain(*error):
+    """Errors in slots and in calls from Windows are only printed, so remember them."""
+    broken.append(error)
+    print("BROKEN:", *error, flush=True)
+
+
+sys.excepthook = sys.unraisablehook = complain
 
 
 def wait(what, check, seconds=10):
@@ -169,6 +184,45 @@ def devices():
     wait("Windows does what its management service is asked", lambda: answer == 0)
 
 
+PLAYER = """
+[Windows.Media.Playback.MediaPlayer, Windows.Media.Playback, ContentType=WindowsRuntime] | Out-Null
+[Windows.Media.Core.MediaSource, Windows.Media.Core, ContentType=WindowsRuntime] | Out-Null
+$player = New-Object Windows.Media.Playback.MediaPlayer
+$player.Source = [Windows.Media.Core.MediaSource]::CreateFromUri([Uri]'FILE')
+$player.Play()
+for ($i = 0; $i -lt 60; $i++) { Start-Sleep 1; $player.PlaybackSession.PlaybackState.ToString() }
+"""
+
+
+def media():
+    """Pauses and skips in a real player, with ten minutes of silence in it."""
+    song = os.path.join(os.environ["TEMP"], "silence.wav")
+    with wave.open(song, "wb") as f:
+        f.setparams((1, 1, 8000, 0, "NONE", ""))
+        f.writeframes(b"\x80" * 8000 * 600)
+    script = PLAYER.replace("FILE", pathlib.Path(song).as_uri())
+    player = subprocess.Popen(["powershell", "-NoProfile", "-Command", script])
+    system = winsystem.System()
+
+    def now():
+        def look():
+            session = system._session()
+            return session and (int(session.get_playback_info().playback_status),
+                                session.get_timeline_properties().position.total_seconds())
+        return system._thread.submit(look).result(30) or (None, 0.0)
+
+    wait("a real player is playing", lambda: now()[0] == 4, 30)
+    system.refresh()
+    pause(1)
+    assert system.run({"do": "play_pause"})
+    wait("play/pause pauses it", lambda: now()[0] == 5)
+    before = now()[1]
+    system.skip(True)
+    system.skip(True)
+    wait("two skips go 20 seconds ahead", lambda: 18 < now()[1] - before < 22)
+    player.kill()
+
+
 def installed(program):
     log = os.path.join(os.environ["LOCALAPPDATA"], "ctrlpad", "log.txt")
 
@@ -183,6 +237,8 @@ def installed(program):
     wait("the background app starts", lambda: said("touchpad: "), 30)
     subprocess.run([program, "agent"], timeout=30)
     wait("a second one leaves quietly", lambda: said("already running") and first.poll() is None)
+    # The last of the three it looks for. There is no screen to dim here, so it always says something about it.
+    wait("everything it needs is in the package", lambda: said("brightness: ") and not said("_look: "), 30)
     opened = subprocess.Popen([program])
     wait("the settings window opens", window, 30)
     picture("installed.png")
@@ -191,12 +247,19 @@ def installed(program):
     right_ctrl(False)
     pause(1)
     right_ctrl(True)
-    wait("nothing went wrong", lambda: first.poll() is None and not said("Traceback") and not said("Error"))
-    print(open(log, encoding="utf-8").read())
+    wait("nothing went wrong", lambda: first.poll() is None and not said("Traceback"))
     first.kill()
+    crashed = subprocess.Popen([program, "input"])  # the Linux part, which isn't in the package
+    wait("a crash is in the log", lambda: said("Traceback") and said("ModuleNotFoundError"), 30)
+    crashed.kill()
+    print(open(log, encoding="utf-8").read())
 
 
 if sys.argv[1] == "app":
     app()
+elif sys.argv[1] == "media":
+    media()
 else:
     installed(sys.argv[2])
+if broken:
+    sys.exit("FAILED: see BROKEN above")

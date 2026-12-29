@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y python3-evdev python3-pyqt6 python3-pytest wireplumber
       - run: /usr/bin/python3 -m pytest
       - run: ./build-deb.sh
@@ -35,28 +37,34 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
           python-version: "3.13"
-      - run: pip install --quiet --require-hashes -r packaging/windows/requirements.txt
+      - run: pip install --quiet --require-hashes --only-binary :all: -r packaging/windows/requirements.txt
       - run: python -m pytest
       - name: Use it with a real key, mouse hook and screen
         run: python tests/real_windows.py app
+      - name: Pause and skip in a real player
+        run: python tests/real_windows.py media
       - run: packaging/windows/build.ps1
       - name: Install it, use it, and remove it
         run: |
           $setup = (Get-Item dist/*-setup.exe).FullName
           $folder = "$env:LOCALAPPDATA\Programs\CtrlPad"
           $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
-          Start-Process $setup "/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER" -Wait
+          function Install { $p = Start-Process $setup "/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER" -Wait -PassThru
+                             if ($p.ExitCode) { throw "the installer said $($p.ExitCode)" } }
+          function Agent { Start-Process "$folder\CtrlPad.exe" agent; Start-Sleep 5
+                           if (-not (Get-Process CtrlPad -ErrorAction SilentlyContinue)) { throw "doesn't run" } }
+          Install
           if ((Get-ItemProperty $run).CtrlPad -ne "`"$folder\CtrlPad.exe`" agent") { throw "won't start at sign-in" }
           python tests/real_windows.py installed "$folder\CtrlPad.exe"
           if ($LASTEXITCODE) { exit 1 }
-          Start-Process "$folder\CtrlPad.exe" agent
-          Start-Sleep 3
-          Start-Process $setup "/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER" -Wait  # an update, while it runs
-          Start-Process "$folder\CtrlPad.exe" agent
-          Start-Sleep 3
+          Agent
+          Install  # an update, while it runs
+          Agent
           Start-Process "$folder\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES" -Wait
           for ($i = 0; (Test-Path $folder) -and $i -lt 20; $i++) { Start-Sleep 1 }
           if (Test-Path $folder) { Get-ChildItem -Recurse $folder; throw "files are left after removing" }

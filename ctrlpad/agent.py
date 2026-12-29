@@ -55,6 +55,7 @@ class Agent:
         self.system.changed.connect(self.map.update)
         if config.WINDOWS:
             self.input = Input(self.receive)
+            self.system.refresh()  # so that the log says from the start what works on this computer
         else:
             self.socket = QLocalSocket()
             self.socket.connected.connect(self.send_key)
@@ -67,6 +68,7 @@ class Agent:
         self.watcher = QFileSystemWatcher([str(folder)])
         self.watcher.directoryChanged.connect(self.load)
         self.watcher.fileChanged.connect(self.load)
+        self.send_key()  # the usual one, in case the settings can't be read
         self.load()
         if not config.WINDOWS:
             self.connect()

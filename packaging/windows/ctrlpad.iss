@@ -8,6 +8,7 @@ AppVersion={#Version}
 AppPublisher=CtrlPad contributors
 AppPublisherURL=https://github.com/iamahsaniqbal/ctrlpad
 DefaultDirName={autopf}\CtrlPad
+DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible

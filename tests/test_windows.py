@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What only Windows does: the settings folder, icons, actions, and the app around them."""
 import ctypes
+import os
+import subprocess
 import sys
 import threading
 import time
@@ -15,7 +17,7 @@ if sys.platform != "win32":
 from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtWidgets import QApplication
 
-from ctrlpad import agent, config, mapview, settings, winput, winsystem
+from ctrlpad import __version__, agent, config, mapview, settings, winput, winsystem
 
 
 @pytest.fixture(scope="session")
@@ -240,7 +242,8 @@ def test_desktop_actions_press_no_keys(app, do):
     pc = Computer()
     assert pc.run({"do": do})
     pc.settle()
-    assert pc.done == [["explorer.exe", winsystem.OPEN[do]]]
+    (program, what), = pc.done
+    assert what == winsystem.OPEN[do] and os.path.isabs(program) and os.path.exists(program)
 
 
 def test_commands_do_not_see_our_copy_of_qt(tmp_path, monkeypatch):
@@ -270,9 +273,13 @@ def test_windows_answers_a_question_about_itself(app):
     assert "Windows" in asked.result(30)
 
 
+started = []  # Windows keeps calling each one's hidden window, so none may be thrown away
+
+
 @pytest.fixture
 def running(app):
-    return agent.Agent(system=Computer(Player()))
+    started.append(agent.Agent(system=Computer(Player())))
+    return started[-1]
 
 
 def test_the_map_shows_while_the_key_is_held(running):
@@ -295,7 +302,39 @@ def test_a_new_key_is_used_straight_away(running):
     assert running.input.hold.key == "KEY_LEFTALT"
 
 
-@pytest.mark.parametrize("found,says", [(True, "Ready."), (False, "No Precision Touchpad found on this computer.")])
-def test_settings_say_whether_it_can_work(app, monkeypatch, found, says):
+def test_starting_with_a_broken_settings_file(app, folder, capsys):
+    config.path().parent.mkdir(parents=True, exist_ok=True)
+    config.path().write_text("{ broken")
+    started.append(agent.Agent(system=Computer()))
+    assert started[-1].input.hold.key == "KEY_RIGHTCTRL"
+    assert "can't read" in capsys.readouterr().err
+
+
+def test_the_log_says_once_what_has_worked(running, capsys):
+    for _ in range(2):
+        running.input._send(["start", 100.0, 60.0])
+        running.input._send(["end"])
+    assert capsys.readouterr().out.count("key: first hold") == 1
+
+
+def test_a_crash_at_the_start_is_in_the_log(tmp_path):
+    start = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "packaging", "windows", "run.py")
+    script = ("import runpy, sys; sys.stdout = sys.stderr = None; sys.argv = ['ctrlpad', 'agent']\n"
+              "sys.modules['ctrlpad.agent'] = None  # so that importing it fails\n"
+              f"try: runpy.run_path({start!r})\n"
+              "except ImportError: pass  # as in the packaged app, where nobody else writes it down")
+    subprocess.run([sys.executable, "-c", script], env=os.environ | {"LOCALAPPDATA": str(tmp_path)}, timeout=30)
+    log = (tmp_path / "ctrlpad" / "log.txt").read_text()
+    assert __version__ in log and "agent" in log and "ModuleNotFoundError" in log
+
+
+@pytest.mark.parametrize("found,runs,says", [
+    (True, True, "Ready."), (True, False, "CtrlPad isn't running"), (False, True, "No Precision Touchpad found")])
+def test_settings_say_whether_it_can_work(app, monkeypatch, found, runs, says):
     monkeypatch.setattr(winput, "touchpad_found", lambda: found)
-    assert settings.Settings(config.defaults()).status() == says
+    monkeypatch.setattr(winput, "running", lambda: runs)
+    assert settings.Settings(config.defaults()).status().startswith(says)
+
+
+def test_settings_can_tell_that_it_runs(running):
+    assert winput.running()

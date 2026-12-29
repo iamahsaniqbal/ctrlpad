@@ -227,7 +227,10 @@ class Settings(QWidget):
 
     def status(self):
         if config.WINDOWS:
-            return "Ready." if winput.touchpad_found() else "No Precision Touchpad found on this computer."
+            if not winput.touchpad_found():
+                return "No Precision Touchpad found on this computer."
+            return "Ready." if winput.running() else ("CtrlPad isn't running in the background yet. If this doesn't "
+                                                      "change, look in %LOCALAPPDATA%\\ctrlpad\\log.txt")
         try:
             with open(config.RUN_DIR + "/touchpad") as f:
                 name = f.read()

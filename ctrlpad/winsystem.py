@@ -249,7 +249,7 @@ class System(Levels):
             if self.player:
                 self._later(self._press, do)
             return self.player
-        self._later(self._start, ["explorer.exe", OPEN[do]])
+        self._later(self._start, [os.path.join(os.environ["SystemRoot"], "explorer.exe"), OPEN[do]])
         return True
 
     def _start(self, command, shell=False):

@@ -13,8 +13,10 @@ from typing import NamedTuple
 
 from .config import HOLD
 
-SETTLE = 0.3  # seconds after a finger lifts in which Windows may still turn the touch into a click
+SETTLE = 0.5  # seconds after the hold in which Windows may still turn a short touch into a click
 REPEAT = 1.1  # a held key repeats faster than this, so a slower second press is a new one
+STALE = 0.5  # a finger on the touchpad is reported all the time, so after this silence it has gone
+WINDOW = "ctrlpad-input"  # the title of a window nobody sees, by which the settings know that this runs
 
 
 class Contact(NamedTuple):
@@ -55,12 +57,13 @@ class Hold:
         self.key = self.size = None  # which key to watch; the touchpad's size in mm, None without one
         self.state, self.deadline, self.last_down = "idle", 0.0, None
         self.touching, self.finger, self.ignore = False, None, False
-        self.draining, self.settled = False, 0.0  # after a hold: finger still down; when clicks are safe again
+        self.seen = 0.0  # when the touchpad last said anything
+        self.settled = 0.0  # when clicks are safe again after a hold
         self.pressed = set()  # buttons that Windows doesn't know are down
 
     @property
     def settling(self):
-        return self.draining or self.clock() < self.settled
+        return self.clock() < self.settled
 
     @property
     def holding_back(self):
@@ -90,8 +93,9 @@ class Hold:
             self.release()  # the key-up never reached us
         if self.state == "armed" and self.clock() >= self.deadline:
             self.state = "waiting"
-            if not self.touching:
-                self.begin()
+        # A finger can lift without us hearing of it, on the lock screen for one.
+        if self.state == "waiting" and (not self.touching or self.clock() - self.seen > STALE):
+            self.begin()
 
     def begin(self):
         self.state, self.finger, self.ignore = "active", None, False
@@ -102,7 +106,7 @@ class Hold:
         """The key is up, or something else means we should stop."""
         active, self.state = self.state == "active", "idle"
         if active:
-            self.draining, self.settled = self.touching, self.clock() + SETTLE
+            self.settled = self.clock() + SETTLE
             if cancel:
                 self.send(["cancel"])
             self.send(["end"])
@@ -110,14 +114,11 @@ class Hold:
     def lose_pad(self):
         self.size, self.touching = None, False
         self.release(cancel=True)
-        self.draining = False
 
     def on_frame(self, contacts):
         """Follows one finger. `contacts` is everything on the touchpad right now."""
         fingers = {c.id: c for c in contacts if c.touching and c.sure}
-        self.touching = bool(fingers)
-        if self.draining and not fingers:
-            self.draining, self.settled = False, self.clock() + SETTLE
+        self.touching, self.seen = bool(fingers), self.clock()
         if self.state == "waiting" and not fingers:
             self.begin()
         elif self.state == "active":
@@ -311,6 +312,11 @@ def touchpad_found():
     return any(True for _ in _touchpads())
 
 
+def running():
+    """Whether some CtrlPad is listening right now."""
+    return bool(user32.FindWindowExW(-3, None, "STATIC", WINDOW))
+
+
 def _open(handle):
     length = wintypes.UINT()
     user32.GetRawInputDeviceInfoW(handle, RIDI_PREPARSEDDATA, None, ctypes.byref(length))
@@ -321,16 +327,19 @@ def _open(handle):
 
 
 class Input:
-    """Connects the rules to Windows. Needs a running Qt event loop, and calls `receive` from it."""
+    """Connects the rules to Windows. Needs a running Qt event loop, and calls `receive` from it.
+
+    Must stay alive as long as that loop: Windows calls it directly.
+    """
 
     def __init__(self, receive):
         self.receive, self.pad, self.handle, self.hook = receive, None, None, None
         self.hold = Hold(self._send, self._held)
         self.timer = QTimer(interval=20, timeout=self._tick)
-        self.buffer = ctypes.create_string_buffer(8192)
+        self.buffer, self.said = ctypes.create_string_buffer(8192), set()
         self.window_proc, self.mouse_proc = WNDPROC(self._on_message), HOOKPROC(self._on_mouse)  # kept alive here
         # A window that is never shown: Windows needs one to send the input to.
-        self.window = _check(user32.CreateWindowExW(0, "STATIC", None, 0, 0, 0, 0, 0, -3, None, None, None))
+        self.window = _check(user32.CreateWindowExW(0, "STATIC", WINDOW, 0, 0, 0, 0, 0, -3, None, None, None))
         user32.SetWindowLongPtrW(self.window, -4, ctypes.cast(self.window_proc, ctypes.c_void_p).value)
         flags = RIDEV_INPUTSINK | RIDEV_DEVNOTIFY
         wanted = (RAWINPUTDEVICE * 2)((DESKTOP, 6, flags, self.window), (DIGITIZER, TOUCHPAD, flags, self.window))
@@ -357,13 +366,21 @@ class Input:
         if not self.pad:
             print("touchpad: none yet", flush=True)
 
+    def _once(self, text):
+        """What has worked at least once is what we need to know when someone says that nothing happens."""
+        if text not in self.said:
+            self.said.add(text)
+            print(text, flush=True)
+
     def _held(self):
         return bool(user32.GetAsyncKeyState(KEY_CODES[self.hold.key]) & 0x8000)
 
     def _send(self, message):
-        if message[0] == "start" and "ALT" in self.hold.key:
-            user32.keybd_event(NO_KEY, 0, 0, 0)
-            user32.keybd_event(NO_KEY, 0, 2, 0)
+        if message[0] == "start":
+            self._once("key: first hold")
+            if "ALT" in self.hold.key:
+                user32.keybd_event(NO_KEY, 0, 0, 0)
+                user32.keybd_event(NO_KEY, 0, 2, 0)
         self.receive(message)
 
     def _tick(self):
@@ -377,7 +394,8 @@ class Input:
             if not self.hook:
                 print(f"can't hold the mouse back: {ctypes.WinError(ctypes.get_last_error())}", flush=True)
         elif self.hook and not self.hold.holding_back:
-            user32.UnhookWindowsHookEx(self.hook)
+            if not user32.UnhookWindowsHookEx(self.hook):
+                print("the mouse hook was gone already", flush=True)
             self.hook = None
         if self.hold.busy != self.timer.isActive():
             self.timer.start() if self.hold.busy else self.timer.stop()
@@ -403,19 +421,25 @@ class Input:
         size = wintypes.UINT(len(self.buffer))
         got = user32.GetRawInputData(handle, RID_INPUT, self.buffer, ctypes.byref(size), ctypes.sizeof(HEADER))
         if got <= 0:
+            self._once(f"input: can't read it, {ctypes.WinError(ctypes.get_last_error())}")
             return
         header, body = HEADER.from_buffer(self.buffer), ctypes.sizeof(HEADER)
         if header.type == RIM_TYPEKEYBOARD:
             key = KEYBOARD.from_buffer(self.buffer, body)
             if key.key not in (0xFF, NO_KEY):  # 0xFF is part of a longer code, not a key
                 self.hold.on_key(KEYS.get((key.key, bool(key.flags & RI_KEY_E0))), not key.flags & RI_KEY_BREAK)
+                if self.hold.state == "armed":
+                    self._once("key: first press")
         elif header.type == RIM_TYPEHID and self.pad and header.device == self.handle:
+            self._once("touchpad: first report")
             reports = REPORTS.from_buffer(self.buffer, body)
             start = body + ctypes.sizeof(REPORTS)
             for i in range(start, start + reports.size * reports.count, reports.size):
                 contacts = self.pad.read(self.buffer[i:i + reports.size])
                 if contacts is not None:
                     self.hold.on_frame(contacts)
+            if self.hold.touching:
+                self._once("touchpad: first finger")
         self._update()
 
 
@@ -426,6 +450,8 @@ if sys.platform == "win32":
                                        wintypes.LPVOID]
     user32.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_void_p]
     user32.SetWindowLongPtrW.restype = ctypes.c_void_p
+    user32.FindWindowExW.argtypes = [wintypes.HWND, wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR]
+    user32.FindWindowExW.restype = wintypes.HWND
     user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
     user32.DefWindowProcW.restype = LRESULT
     user32.SetWindowsHookExW.argtypes = [ctypes.c_int, HOOKPROC, wintypes.HINSTANCE, wintypes.DWORD]
