@@ -5,20 +5,34 @@ especially on Windows, GNOME, Fedora, Arch, or with an unusual touchpad.
 
 ## Set up
 
+CtrlPad for Linux is written in Rust, in `rust/`. Windows still uses the Python version in `ctrlpad/`, until that is rewritten too. A change to what a touch does, or to the settings, has to go into both.
+
+With [Rust](https://rustup.rs) 1.95 or newer:
+
 ```bash
-sudo apt install python3-evdev python3-pyqt6 python3-pytest
-python3 -m pytest
+sudo apt install libfontconfig-dev
+cd rust
+cargo test
 ```
 
-The tests use a fake keyboard and touchpad, so they never touch your real ones.
+The tests use a fake keyboard and touchpad, so they never touch your real ones. Many replay answers of the Python version, from `rust/tests/recorded/`. If you change the Python version, record them again with `rust/tests/record.py`.
+
+On KDE, this tries the background app in a nested desktop, away from your own:
+
+```bash
+tests/nested.sh python3 rust/tests/desktop.py rust/target/debug/ctrlpad
+```
+
+For the Python version: `sudo apt install python3-evdev python3-pyqt6 python3-pytest`, then `python3 -m pytest`.
 
 On GitHub, `tests/distro.sh` also installs CtrlPad on each Linux distribution in `.github/workflows/distros.yml` and uses it there with a virtual keyboard, touchpad and speaker. To add a distribution, add it to both files.
 
-To try a change for real, build and install the package:
+To try a change for real, build it (this needs Docker) and install it:
 
 ```bash
-./build-deb.sh
-sudo apt install --reinstall ./dist/ctrlpad_*_all.deb
+./build-linux.sh
+./build-deb.sh && sudo apt install --reinstall ./dist/ctrlpad_*_$(dpkg --print-architecture).deb  # Ubuntu, Debian, Linux Mint
+sudo ./install.sh dist/ctrlpad  # everything else
 pkill -f "ctrlpad agent"; ctrlpad
 ```
 
@@ -35,7 +49,16 @@ packaging\windows\build.ps1        # build the installer
 
 ## Where things are
 
-| File in `ctrlpad/` | Job |
+| File in `rust/` | Job |
+|---|---|
+| `src/input.rs` | Input service: keyboard and touchpad in, finger positions out |
+| `src/pad.rs` | What a touch means, and shape matching |
+| `src/agent.rs`, `src/map.rs` | Background app: runs the actions, shows the map |
+| `src/system.rs`, `src/levels.rs` | Volume, brightness, media, desktop actions |
+| `src/settings.rs`, `src/config.rs` | Settings window, settings file |
+| `ui/` | What the map and the settings window look like, in [Slint](https://slint.dev) |
+
+| File in `ctrlpad/` (Python) | Job |
 |---|---|
 | `helper.py` | Linux input service: keyboard and touchpad in, finger positions out |
 | `winput.py` | The same for Windows, and holding the mouse back |
@@ -49,11 +72,19 @@ packaging\windows\build.ps1        # build the installer
 
 ## Good to know
 
-- `helper.py` and `winput.py` can see the keyboard. Keep them small, and read [SECURITY.md](SECURITY.md) before changing it.
+- `input.rs`, `helper.py` and `winput.py` can see the keyboard. Keep them small, and read [SECURITY.md](SECURITY.md) before changing it.
 - On Windows, the thread that holds the mouse back must never wait: Windows drops the hook after 0.3 seconds, without saying so. Anything slow goes through `System._later`.
-- `pad.py` has no Qt and no devices in it, so gestures stay easy to test.
+- `pad.rs` and `pad.py` have no windows and no devices in them, so gestures stay easy to test.
 - A bug fix comes with a test that fails without it.
 - No new dependencies without talking about it first.
+
+## Releasing
+
+`install.sh` only accepts programs whose checksums are in `packaging/linux.sha256`:
+
+1. Set the version in `rust/Cargo.toml` and `ctrlpad/__init__.py`, and push.
+2. Copy the two checksums that the *linux* jobs print on GitHub into `packaging/linux.sha256`, and push.
+3. Push the tag. The build gives the same program again, and the release stops if it doesn't.
 
 By contributing you agree that your work is released under GPL-3.0-or-later.
 

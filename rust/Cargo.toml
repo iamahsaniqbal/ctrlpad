@@ -1,0 +1,40 @@
+[package]
+name = "ctrlpad"
+version = "0.5.0-beta1"
+edition = "2024"
+rust-version = "1.95"
+license = "GPL-3.0-or-later"
+description = "Hold a key to turn the touchpad into a control pad"
+repository = "https://github.com/iamahsaniqbal/ctrlpad"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+evdev = "0.13"
+libloading = "0.8"
+rustix = { version = "1", features = ["event", "fs", "net", "process"] }
+x11rb = { version = "0.13", features = ["randr", "resource_manager", "shape"] }
+zbus = "5"
+
+[build-dependencies]
+slint-build = "1.19"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+strip = true
+
+# Drawing runs many times a second while a finger moves.
+[profile.release.package.i-slint-renderer-software]
+opt-level = 3
+[profile.release.package.i-slint-core]
+opt-level = 3
+
+[profile.dev]
+debug = "line-tables-only"

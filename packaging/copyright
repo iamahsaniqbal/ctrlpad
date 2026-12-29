@@ -10,4 +10,7 @@ License: GPL-3+
  Foundation, either version 3 of the License, or (at your option) any later
  version. It comes with no warranty.
  .
+ The program includes Slint, which is under version 3 only, and other libraries.
+ Their licences are in THIRD-PARTY.txt.gz.
+ .
  On Debian systems, the full text is in /usr/share/common-licenses/GPL-3.

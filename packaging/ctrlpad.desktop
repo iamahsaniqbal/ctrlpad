@@ -5,5 +5,5 @@ GenericName=Touchpad Control Pad
 Comment=Hold a key to turn the touchpad into a control pad
 Exec=ctrlpad settings
 Icon=ctrlpad
-Categories=Settings;HardwareSettings;Qt;
+Categories=Settings;HardwareSettings;
 Keywords=touchpad;trackpad;gestures;volume;brightness;shortcuts;

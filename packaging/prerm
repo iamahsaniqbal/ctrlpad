@@ -3,4 +3,3 @@ set -e
 if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
     systemctl disable --now ctrlpad-input.service || true
 fi
-py3clean -p ctrlpad || true
