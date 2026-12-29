@@ -1,14 +1,18 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Settings: ~/.config/ctrlpad/config.json, plus the names and icons of every action."""
+"""Settings: ~/.config/ctrlpad/config.json (%APPDATA% on Windows), plus the names and icons of every action."""
 import json
 import math
 import os
+import sys
+import time
 from pathlib import Path
 
 from .pad import POINTS, normalise
 
+WINDOWS = sys.platform == "win32"
 RUN_DIR = "/run/ctrlpad"  # made by the input service
 SOCKET = RUN_DIR + "/input.sock"
+HOLD = 0.15  # seconds the key must be held alone, so normal shortcuts don't trigger the pad
 
 KEYS = {
     "KEY_RIGHTCTRL": "Right Ctrl",
@@ -17,6 +21,8 @@ KEYS = {
     "KEY_LEFTCTRL": "Left Ctrl",
     "KEY_LEFTALT": "Left Alt",
 }
+if WINDOWS:
+    del KEYS["KEY_COMPOSE"]  # letting go of it opens a context menu
 EDGE_ACTIONS = {
     "volume": ("Volume", "audio-volume-high"),
     "brightness": ("Brightness", "brightness-high"),
@@ -44,15 +50,19 @@ def on_kde():
     return "KDE" in os.environ.get("XDG_CURRENT_DESKTOP", "").split(":")
 
 
+def works_here(do):
+    return WINDOWS or on_kde() or do not in KDE_ONLY
+
+
 def defaults():
     buttons = ("screenshot", "show_desktop", "play_pause", "mute")
     return {
         "key": "KEY_RIGHTCTRL",
         "map": True,
         "edges": {"left": "brightness", "right": "volume", "bottom": "seek"},
-        "buttons": [_item(do) for do in buttons if on_kde() or do not in KDE_ONLY],
+        "buttons": [_item(do) for do in buttons if works_here(do)],
         "shapes": [
-            _item("overview" if on_kde() else "play_pause", "Circle") | {"points": normalise(_CIRCLE)},
+            _item("overview" if works_here("overview") else "play_pause", "Circle") | {"points": normalise(_CIRCLE)},
             _item("screenshot", "Tick") | {"points": normalise(_TICK)},
         ],
     }
@@ -63,7 +73,7 @@ def _item(do, name=None, command=""):
 
 
 def path():
-    base = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
+    base = os.environ.get("XDG_CONFIG_HOME") or (os.environ["APPDATA"] if WINDOWS else Path.home() / ".config")
     return Path(base) / "ctrlpad" / "config.json"
 
 
@@ -99,10 +109,20 @@ def _clean_item(raw):
     return item
 
 
+def _patiently(action, *args, **kwargs):
+    """Windows refuses while the other half of CtrlPad has the file open, which is never for long."""
+    for _ in range(10 if WINDOWS else 0):
+        try:
+            return action(*args, **kwargs)
+        except PermissionError:
+            time.sleep(0.02)
+    return action(*args, **kwargs)
+
+
 def load():
     """Raises ValueError if the file exists but isn't readable JSON."""
     try:
-        raw = json.loads(path().read_text())
+        raw = json.loads(_patiently(path().read_text, encoding="utf-8-sig"))  # Notepad may add a byte order mark
     except FileNotFoundError:
         return defaults()
     if not isinstance(raw, dict):
@@ -116,4 +136,4 @@ def save(cfg):
     tmp = target.with_suffix(".tmp")
     tmp.touch(0o600)  # it holds commands we run, so nobody else gets to edit it
     tmp.write_text(json.dumps(cfg, indent=1))
-    os.replace(tmp, target)
+    _patiently(os.replace, tmp, target)

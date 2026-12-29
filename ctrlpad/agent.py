@@ -6,12 +6,18 @@ import sys
 
 from PyQt6.QtCore import QFileSystemWatcher, QLockFile, QRectF, QStandardPaths, Qt, QTimer
 from PyQt6.QtGui import QPainter
-from PyQt6.QtNetwork import QLocalSocket
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from . import config, mapview
 from .pad import Pad, match
-from .system import System
+
+if config.WINDOWS:
+    from .winput import Input
+    from .winsystem import System
+else:
+    from PyQt6.QtNetwork import QLocalSocket
+
+    from .system import System
 
 
 class Map(QWidget):
@@ -47,19 +53,25 @@ class Agent:
         self.pad, self.holding, self.note, self.later = Pad(self.cfg), False, "", None
         self.map = Map(self)
         self.system.changed.connect(self.map.update)
-        self.socket = QLocalSocket()
-        self.socket.connected.connect(self.send_key)
-        self.socket.readyRead.connect(self.read)
-        self.retry = QTimer(interval=2000, timeout=self.connect)
-        self.retry.start()
+        if config.WINDOWS:
+            self.input = Input(self.receive)
+            self.system.refresh()  # so that the log says from the start what works on this computer
+        else:
+            self.socket = QLocalSocket()
+            self.socket.connected.connect(self.send_key)
+            self.socket.readyRead.connect(self.read)
+            self.retry = QTimer(interval=2000, timeout=self.connect)
+            self.retry.start()
         folder = config.path().parent
         folder.mkdir(parents=True, exist_ok=True)
         # Saving replaces the file, which only the folder notices. Editing it by hand may not.
         self.watcher = QFileSystemWatcher([str(folder)])
         self.watcher.directoryChanged.connect(self.load)
         self.watcher.fileChanged.connect(self.load)
+        self.send_key()  # the usual one, in case the settings can't be read
         self.load()
-        self.connect()
+        if not config.WINDOWS:
+            self.connect()
 
     def load(self):
         if config.path().exists():
@@ -73,7 +85,7 @@ class Agent:
         self.pad.cfg = cfg
         self.send_key()
 
-    # Input service
+    # Input: a service on Linux, part of this process on Windows
 
     def connect(self):
         if self.socket.state() == QLocalSocket.LocalSocketState.UnconnectedState:
@@ -81,14 +93,19 @@ class Agent:
             self.socket.connectToServer(self.path)
 
     def send_key(self):
-        if self.socket.state() == QLocalSocket.LocalSocketState.ConnectedState:
+        if config.WINDOWS:
+            self.input.hold.key = self.cfg["key"]
+        elif self.socket.state() == QLocalSocket.LocalSocketState.ConnectedState:
             self.socket.write(json.dumps({"key": self.cfg["key"]}).encode() + b"\n")
 
     def read(self):
         while self.socket.canReadLine():
-            kind, *args = json.loads(bytes(self.socket.readLine()))
-            getattr(self, "on_" + kind)(*args)
-            self.map.update()
+            self.receive(json.loads(bytes(self.socket.readLine())))
+
+    def receive(self, message):
+        kind, *args = message
+        getattr(self, "on_" + kind)(*args)
+        self.map.update()
 
     def on_start(self, w, h):
         self.pad = Pad(self.cfg, w, h)
@@ -160,10 +177,12 @@ class Agent:
 
 def main():
     # XWayland on purpose: Wayland has no way, on every desktop, to place a window or keep it on top.
-    app = QApplication([sys.argv[0], "-platform", "xcb" if os.environ.get("DISPLAY") else "offscreen"])
+    platform = [] if config.WINDOWS else ["-platform", "xcb" if os.environ.get("DISPLAY") else "offscreen"]
+    app = QApplication([sys.argv[0], *platform])
     app.setQuitOnLastWindowClosed(False)
     mapview.use_fallback_icons()
-    runtime = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.RuntimeLocation)
+    places = QStandardPaths.StandardLocation
+    runtime = QStandardPaths.writableLocation(places.TempLocation if config.WINDOWS else places.RuntimeLocation)
     lock = QLockFile(os.path.join(runtime, "ctrlpad.lock"))
     if not lock.tryLock(0):
         sys.exit("ctrlpad is already running")

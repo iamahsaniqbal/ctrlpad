@@ -10,14 +10,14 @@ body:
   - type: input
     id: system
     attributes:
-      label: Laptop, Linux version and desktop
+      label: Laptop, and Linux version and desktop, or Windows version
       placeholder: ThinkPad T14, Ubuntu 26.04, KDE Plasma 6.6 on Wayland
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
-      label: Output of these two commands
+      label: Output of these two commands, or on Windows the file %LOCALAPPDATA%\ctrlpad\log.txt
       description: The log never contains what you type.
       value: |
         ctrlpad --version

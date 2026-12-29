@@ -17,11 +17,10 @@ import time
 import evdev
 from evdev import ecodes as e
 
-from .config import KEYS, SOCKET
+from .config import HOLD, KEYS, SOCKET
 
 DEVICES = "/dev/input/event*"
 SYSTEMD = ctypes.CDLL("libsystemd.so.0")
-HOLD = 0.15  # seconds the key must be held alone, so normal shortcuts don't trigger the pad
 SCAN = 5.0  # shortcut: polls for new devices, use udev events if the wakeups ever matter
 KEY_CODES = {name: e.ecodes[name] for name in KEYS}
 MANY = {e.BTN_TOOL_DOUBLETAP, e.BTN_TOOL_TRIPLETAP, e.BTN_TOOL_QUADTAP, e.BTN_TOOL_QUINTTAP}

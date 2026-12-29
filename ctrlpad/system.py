@@ -4,13 +4,14 @@ import os
 import shutil
 from pathlib import Path
 
-from PyQt6.QtCore import QMetaType, QObject, QProcess, QProcessEnvironment, QTimer, pyqtSignal
+from PyQt6.QtCore import QMetaType, QProcess, QProcessEnvironment
 from PyQt6.QtDBus import QDBus, QDBusArgument, QDBusConnection, QDBusMessage
+
+from .levels import Levels
 
 LOGIN = "org.freedesktop.login1"
 MPRIS = "org.mpris.MediaPlayer2"
 SINK = "@DEFAULT_AUDIO_SINK@"
-SEEK_SLIDE, SEEK_TAP = 60, 10  # seconds for a full-width slide, and for one tap
 
 
 def call(bus, service, path, interface, method, *args, wait=True):
@@ -35,17 +36,10 @@ def find_backlight(root="/sys/class/backlight"):
     return next((found[t] for t in ("firmware", "platform", "raw") if t in found), None)
 
 
-class System(QObject):
-    changed = pyqtSignal()
-
+class System(Levels):
     def __init__(self):
         super().__init__()
         self.session, self.sys = QDBusConnection.sessionBus(), QDBusConnection.systemBus()
-        self.level = {"volume": None, "brightness": None}  # 0..1, None until known
-        self.muted = False
-        self.skipped = 0.0  # seconds, during the current touch
-        self._seek = 0.0  # seconds not yet sent to the player
-        self._sent = {}
         self.backlight = find_backlight()
         # wpctl takes about 50 ms a call, so only the newest volume is sent
         self.wpctl = QProcess(self)
@@ -53,7 +47,6 @@ class System(QObject):
         env.insert("LC_ALL", "C")  # decimal points, not commas
         self.wpctl.setProcessEnvironment(env)
         self.wpctl.finished.connect(self._wpctl_done)
-        self.timer = QTimer(self, interval=30, singleShot=True, timeout=self._flush)
 
     # Levels
 
@@ -73,23 +66,8 @@ class System(QObject):
         else:
             self.timer.start()
 
-    def slide(self, what, change):
-        if what == "seek":
-            self.skipped += change * SEEK_SLIDE
-            self._seek += change * SEEK_SLIDE
-        elif self.level[what] is not None:
-            low = 0.01 if what == "brightness" else 0.0  # never a black screen
-            high = max(1.0, self.level[what])  # don't cut volume that was already boosted
-            self.level[what] = min(max(self.level[what] + change, low), high)
-            if what == "volume" and self.muted and change > 0:
-                self.muted = False
-                self._start("wpctl", "set-mute", SINK, "0")
-        if not self.timer.isActive():
-            self.timer.start()
-
-    def skip(self, forward):
-        self.skipped = self._seek = SEEK_TAP if forward else -SEEK_TAP
-        self._flush()
+    def _unmute(self):
+        self._start("wpctl", "set-mute", SINK, "0")
 
     def _flush(self):
         if abs(self._seek) >= 1:

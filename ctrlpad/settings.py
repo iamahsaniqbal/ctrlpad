@@ -4,22 +4,25 @@ import copy
 import os
 import sys
 
-from PyQt6.QtCore import QPointF, QProcess, QRectF, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QFileInfo, QPointF, QProcess, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QIcon, QPainter, QPainterPath, QPalette, QPen
 from PyQt6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGroupBox,
-    QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileIconProvider, QFormLayout, QFrame,
+    QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget,
 )
 
 from . import config, mapview
 from .pad import match, normalise
+
+if config.WINDOWS:
+    from . import winput
 
 EDGE_NAMES = {"left": "Left edge", "right": "Right edge", "bottom": "Bottom edge"}
 
 
 def themed(widget, name):
     """The desktop's icon. If it only has a plain one, that in the colour of the text."""
-    if not name or QIcon.hasThemeIcon(name):
+    if not name or (QIcon.hasThemeIcon(name) and not config.WINDOWS):
         return QIcon.fromTheme(name)
     return QIcon(mapview.icon(name, 16, widget.devicePixelRatioF(), widget.palette().text().color().rgba()))
 
@@ -34,7 +37,7 @@ def combo(choices, current, name):
 
 
 def action_choices(current=None):
-    return {k: v for k, v in config.ACTIONS.items() if config.on_kde() or k not in config.KDE_ONLY or k == current}
+    return {k: v for k, v in config.ACTIONS.items() if config.works_here(k) or k == current}
 
 
 def stroke(points, box):
@@ -92,7 +95,7 @@ class Row(QWidget):
         self.name.setAccessibleName("Name")
         self.name.setFixedWidth(130)
         self.do = combo(action_choices(item["do"]), item["do"], "Action")
-        self.command = QLineEdit(item["command"], placeholderText="Command, e.g. konsole")
+        self.command = QLineEdit(item["command"], placeholderText="Command, e.g. " + ("notepad" if config.WINDOWS else "konsole"))
         self.command.setAccessibleName("Command")
         self.command.setVisible(item["do"] == "command")
         remove = QToolButton(icon=themed(self, "list-remove"), toolTip="Remove", autoRaise=True)
@@ -223,6 +226,11 @@ class Settings(QWidget):
         return QSize(560, 820)
 
     def status(self):
+        if config.WINDOWS:
+            if not winput.touchpad_found():
+                return "No Precision Touchpad found on this computer."
+            return "Ready." if winput.running() else ("CtrlPad isn't running in the background yet. If this doesn't "
+                                                      "change, look in %LOCALAPPDATA%\\ctrlpad\\log.txt")
         try:
             with open(config.RUN_DIR + "/touchpad") as f:
                 name = f.read()
@@ -303,7 +311,8 @@ def main():
     app.setApplicationDisplayName("CtrlPad")
     app.setDesktopFileName("ctrlpad")
     mapview.use_fallback_icons()
-    app.setWindowIcon(QIcon.fromTheme("ctrlpad"))
+    app.setWindowIcon(QFileIconProvider().icon(QFileInfo(sys.executable)) if config.WINDOWS
+                      else QIcon.fromTheme("ctrlpad"))
     try:
         cfg = config.load()
     except (OSError, ValueError) as error:
@@ -313,7 +322,10 @@ def main():
         QMessageBox.warning(None, "CtrlPad", f"Your settings file couldn't be read, so CtrlPad is starting fresh.\n"
                                              f"The old file is kept at {kept}\n\n{error}")
         cfg = config.defaults()
-    QProcess.startDetached("ctrlpad", ["agent"])  # does nothing if it's already running
+    program, *rest = ["ctrlpad", "agent"]
+    if config.WINDOWS:
+        program, rest = sys.executable, ["agent"] if getattr(sys, "frozen", False) else ["-m", "ctrlpad", "agent"]
+    QProcess.startDetached(program, rest)  # does nothing if it's already running
     window = Settings(copy.deepcopy(cfg))
     window.show()
     sys.exit(app.exec())
