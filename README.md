@@ -75,7 +75,7 @@ For Windows 10 (version 1809 or newer) and 11, on laptops with a [Precision Touc
 It needs no admin rights and starts when you sign in. To remove it, use *Settings → Apps*.
 
 > [!IMPORTANT]
-> **Be one of the first.** Every part of this was tested on a real Windows machine except the touchpad itself, because that machine has none. If you try it, please [tell us how it went](https://github.com/iamahsaniqbal/ctrlpad/issues), also if it just works.
+> **Be one of the first.** This was tested on a real Windows machine, but one without a touchpad, a speaker or a screen that can dim. So sliding a finger, and changing the real volume and brightness, still have to be tried on a laptop. If you try it, please [tell us how it went](https://github.com/iamahsaniqbal/ctrlpad/issues), also if it just works.
 
 <details>
 <summary><b>What's different on Windows</b></summary>
