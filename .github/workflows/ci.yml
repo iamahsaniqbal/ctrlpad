@@ -46,7 +46,7 @@ jobs:
       - run: python -m pytest
       - name: Use it with a real key, mouse hook and screen
         run: python tests/real_windows.py app
-      - name: Pause and skip in a real player
+      - name: Pause and skip in another program
         run: python tests/real_windows.py media
       - run: packaging/windows/build.ps1
       - name: Install it, use it, and remove it

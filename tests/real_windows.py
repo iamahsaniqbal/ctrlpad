@@ -2,7 +2,7 @@
 """Uses CtrlPad on a Windows machine with a real keyboard queue, mouse hook and screen.
 
     python tests/real_windows.py app                      this code
-    python tests/real_windows.py media                    pausing and skipping in a real player
+    python tests/real_windows.py media                    pausing and skipping in another program
     python tests/real_windows.py installed ctrlpad.exe    the installed program
 
 Run by .github/workflows/ci.yml. Not for your own computer: it presses keys, clicks and changes your settings.
@@ -10,11 +10,9 @@ That machine has no touchpad, so finger positions are handed to the rules in win
 """
 import ctypes
 import os
-import pathlib
 import subprocess
 import sys
 import time
-import wave
 from ctypes import wintypes
 
 if not os.environ.get("CI"):
@@ -184,24 +182,45 @@ def devices():
     wait("Windows does what its management service is asked", lambda: answer == 0)
 
 
+# A player as Windows sees it, without the sound: that machine has nothing to play sound on.
 PLAYER = """
-[Windows.Media.Playback.MediaPlayer, Windows.Media.Playback, ContentType=WindowsRuntime] | Out-Null
-[Windows.Media.Core.MediaSource, Windows.Media.Core, ContentType=WindowsRuntime] | Out-Null
-$player = New-Object Windows.Media.Playback.MediaPlayer
-$player.Source = [Windows.Media.Core.MediaSource]::CreateFromUri([Uri]'FILE')
-$player.Play()
-for ($i = 0; $i -lt 60; $i++) { Start-Sleep 1; $player.PlaybackSession.PlaybackState.ToString() }
+Add-Type -ReferencedAssemblies ($env:windir + '\\System32\\WinMetadata\\Windows.Media.winmd'),
+    ($env:windir + '\\System32\\WinMetadata\\Windows.Foundation.winmd'), 'System.Runtime',
+    'System.Runtime.WindowsRuntime', 'System.Runtime.InteropServices.WindowsRuntime' -TypeDefinition '
+using System;
+using Windows.Media;
+public static class Player {
+    public static void Run() {
+        var player = new Windows.Media.Playback.MediaPlayer();
+        player.CommandManager.IsEnabled = false;
+        var keys = player.SystemMediaTransportControls;
+        var line = new SystemMediaTransportControlsTimelineProperties();
+        line.EndTime = line.MaxSeekTime = TimeSpan.FromMinutes(10);
+        line.Position = TimeSpan.FromMinutes(1);
+        keys.IsEnabled = keys.IsPlayEnabled = keys.IsPauseEnabled = true;
+        keys.ButtonPressed += (sender, press) => {
+            keys.PlaybackStatus = press.Button == SystemMediaTransportControlsButton.Pause
+                ? MediaPlaybackStatus.Paused : MediaPlaybackStatus.Playing;
+        };
+        keys.PlaybackPositionChangeRequested += (sender, request) => {
+            line.Position = request.RequestedPlaybackPosition;
+            keys.UpdateTimelineProperties(line);
+        };
+        keys.DisplayUpdater.Type = MediaPlaybackType.Music;
+        keys.DisplayUpdater.Update();
+        keys.PlaybackStatus = MediaPlaybackStatus.Playing;
+        keys.UpdateTimelineProperties(line);
+        System.Threading.Thread.Sleep(60000);
+        GC.KeepAlive(player);
+    }
+}'
+[Player]::Run()
 """
 
 
 def media():
-    """Pauses and skips in a real player, with ten minutes of silence in it."""
-    song = os.path.join(os.environ["TEMP"], "silence.wav")
-    with wave.open(song, "wb") as f:
-        f.setparams((1, 1, 8000, 0, "NONE", ""))
-        f.writeframes(b"\x80" * 8000 * 600)
-    script = PLAYER.replace("FILE", pathlib.Path(song).as_uri())
-    player = subprocess.Popen(["powershell", "-NoProfile", "-Command", script])
+    """Pauses and skips in another program's player, through Windows."""
+    player = subprocess.Popen(["powershell", "-NoProfile", "-Command", PLAYER])
     system = winsystem.System()
 
     def now():
@@ -211,15 +230,18 @@ def media():
                                 session.get_timeline_properties().position.total_seconds())
         return system._thread.submit(look).result(30) or (None, 0.0)
 
-    wait("a real player is playing", lambda: now()[0] == 4, 30)
+    wait("a player is playing", lambda: now() == (4, 60.0), 40)
     system.refresh()
     pause(1)
     assert system.run({"do": "play_pause"})
     wait("play/pause pauses it", lambda: now()[0] == 5)
-    before = now()[1]
     system.skip(True)
     system.skip(True)
-    wait("two skips go 20 seconds ahead", lambda: 18 < now()[1] - before < 22)
+    wait("two skips go 20 seconds ahead", lambda: now()[1] == 80.0)
+    system.skip(False)
+    wait("a skip back goes 10 seconds back", lambda: now()[1] == 70.0)
+    assert system.run({"do": "play_pause"})
+    wait("play/pause plays it again", lambda: now()[0] == 4)
     player.kill()
 
 
