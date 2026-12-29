@@ -35,6 +35,9 @@ DESKTOPS = {
             "WLR_LIBINPUT_NO_DEVICES=1; exec dbus-run-session sway -c ~/sway",
 }
 
+# As wide as the text needs, or the whole screen on a tiling desktop. The map is 460 wide.
+SETTINGS = r"(?!460x)\d{3,4}"
+
 
 def run(*args, **more):
     return subprocess.run(args, capture_output=True, text=True, **more).stdout
@@ -122,9 +125,9 @@ def settings_open():
     own.terminate()
     where["env"].pop("WAYLAND_DISPLAY", None)
     x11 = subprocess.Popen(["ctrlpad", "settings"], **where)
-    wait("the settings window opens on X11", lambda: window(r"[5-9]\d\d"))
+    wait("the settings window opens on X11", lambda: window(SETTINGS))
     time.sleep(1)
-    colours = {pixel[:3] for row in picture(window(r"[5-9]\d\d"), "settings") for pixel in row}
+    colours = {pixel[:3] for row in picture(window(SETTINGS), "settings") for pixel in row}
     x11.terminate()
     print("colours in the settings window:", len(colours))
     return fine and len(colours) > 50
