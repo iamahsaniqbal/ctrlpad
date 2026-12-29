@@ -1,0 +1,420 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The settings window. Every change is saved at once and the background app picks it up.
+import { Button, CheckBox, ComboBox, GroupBox, LineEdit, Palette, ScrollView } from "std-widgets.slint";
+import { PadButton, PadEdge, PadMap } from "map.slint";
+
+// A button or a shape. `picture` is the shape, as a path in a box of 100 by 100.
+export struct Entry {
+    name: string,
+    choices: [string],
+    choice: int,
+    command: string,
+    runs-command: bool,
+    picture: string,
+}
+
+component NameEdit inherits LineEdit {
+    property <string> before;
+    pure callback shortened(string, string) -> string;
+    callback typed();
+    accessible-label: "Name";
+    changed has-focus => { self.before = self.text; }
+    edited(text) => {
+        self.text = root.shortened(self.before, text);
+        self.before = self.text;
+        root.typed();
+    }
+}
+
+component Row inherits HorizontalLayout {
+    in-out property <string> name <=> name-edit.text;
+    in-out property <int> choice <=> action.current-index;
+    in-out property <string> command;
+    in property <[string]> choices <=> action.model;
+    in property <bool> runs-command;
+    in property <string> picture;
+    pure callback shortened(string, string) -> string;
+    callback edited();
+    callback picked(string);
+    callback removed();
+
+    spacing: 6px;
+    if root.picture != "": Path {
+        width: 34px;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: Palette.accent-background;
+        stroke-width: 2.5px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+        commands: root.picture;
+    }
+    name-edit := NameEdit {
+        width: 10rem;
+        horizontal-stretch: 0;
+        placeholder-text: "Name";
+        shortened(before, text) => { root.shortened(before, text) }
+        typed => { root.edited(); }
+    }
+    action := ComboBox {
+        horizontal-stretch: 1;
+        accessible-label: "Action";
+        selected(label) => { root.picked(label); }
+    }
+    if root.runs-command: LineEdit {
+        horizontal-stretch: 2;
+        text <=> root.command;
+        placeholder-text: "Command, e.g. konsole";
+        accessible-label: "Command";
+        edited => { root.edited(); }
+    }
+    Button {
+        horizontal-stretch: 0;
+        text: "Remove";
+        clicked => { root.removed(); }
+    }
+}
+
+component List inherits GroupBox {
+    in property <string> hint;
+    in property <string> add-text;
+    in property <bool> can-add: true;
+    in property <[Entry]> entries;
+    pure callback shortened(string, string) -> string;
+    callback edited(int);
+    callback picked(int, string);
+    callback removed(int);
+    callback add();
+
+    VerticalLayout {
+        spacing: 8px;
+        Text {
+            text: root.hint;
+            color: Palette.foreground;
+            wrap: word-wrap;
+        }
+        for entry[i] in root.entries: Row {
+            name <=> entry.name;
+            choice <=> entry.choice;
+            command <=> entry.command;
+            choices: entry.choices;
+            runs-command: entry.runs-command;
+            picture: entry.picture;
+            shortened(before, text) => { root.shortened(before, text) }
+            edited => { root.edited(i); }
+            picked(label) => { root.picked(i, label); }
+            removed => { root.removed(i); }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: root.add-text;
+                enabled: root.can-add;
+                clicked => { root.add(); }
+            }
+        }
+    }
+}
+
+component Choice inherits HorizontalLayout {
+    in property <string> label;
+    in property <[string]> choices <=> box.model;
+    in-out property <int> choice <=> box.current-index;
+    callback picked(string);
+    alignment: start;
+    spacing: 12px;
+    Text {
+        width: 8rem;
+        text: root.label + ":";
+        color: Palette.foreground;
+        vertical-alignment: center;
+    }
+    box := ComboBox {
+        width: 17rem;
+        accessible-label: root.label;
+        selected(label) => { root.picked(label); }
+    }
+}
+
+// Takes the place of the settings while a new shape is drawn.
+component ShapePage inherits FocusScope {
+    in property <string> hint;
+    in property <string> stroke;
+    in property <bool> good;
+    pure callback shortened(string, string) -> string;
+    callback pressed(length, length);
+    callback dragged(length, length);
+    callback released();
+    callback save(string);
+    callback cancel();
+
+    key-pressed(event) => {
+        if (event.text == Key.Escape) {
+            root.cancel();
+            return accept;
+        }
+        return reject;
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 12px;
+        padding: 16px;
+        Text {
+            text: "New shape";
+            color: Palette.foreground;
+            font-size: 1.35rem;
+            horizontal-alignment: center;
+        }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 320px;
+                height: 240px;
+                background: Palette.control-background;
+                border-width: 1px;
+                border-color: Palette.border;
+                border-radius: 4px;
+                accessible-role: image;
+                accessible-label: "Drawing area";
+                if root.stroke == "": Text {
+                    text: "Draw one stroke here:\npress, draw, let go";
+                    color: Palette.foreground.with-alpha(0.65);
+                    horizontal-alignment: center;
+                }
+                if root.stroke != "": Path {
+                    width: parent.width;
+                    height: parent.height;
+                    viewbox-width: self.width / 1px;
+                    viewbox-height: self.height / 1px;
+                    clip: true;
+                    stroke: Palette.accent-background;
+                    stroke-width: 4px;
+                    stroke-line-cap: round;
+                    stroke-line-join: round;
+                    commands: root.stroke;
+                }
+                TouchArea {
+                    mouse-cursor: crosshair;
+                    pointer-event(event) => {
+                        if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                            root.pressed(self.mouse-x, self.mouse-y);
+                        } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                            root.released();
+                        }
+                    }
+                    moved => { root.dragged(self.mouse-x, self.mouse-y); }
+                }
+            }
+        }
+        Text {
+            text: root.hint;
+            color: Palette.foreground;
+            min-height: 2.8rem;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            Text {
+                text: "Name:";
+                color: Palette.foreground;
+                vertical-alignment: center;
+            }
+            name := NameEdit {
+                width: 20rem;
+                placeholder-text: "e.g. Circle";
+                shortened(before, text) => { root.shortened(before, text) }
+                accepted => {
+                    if (root.good) {
+                        root.save(self.text);
+                    }
+                }
+                init => { self.focus(); }
+            }
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            Button {
+                text: "Cancel";
+                clicked => { root.cancel(); }
+            }
+            Button {
+                text: "Save";
+                primary: true;
+                enabled: root.good;
+                clicked => { root.save(name.text); }
+            }
+        }
+    }
+}
+
+export component SettingsWindow inherits Window {
+    in property <string> status;
+    in-out property <string> warning;
+
+    in property <[string]> keys;
+    in property <[string]> edge-actions;
+    in-out property <int> key;
+    in-out property <int> left;
+    in-out property <int> right;
+    in-out property <int> bottom;
+    in-out property <bool> show-map;
+    in property <[Entry]> buttons;
+    in property <[Entry]> shapes;
+    in property <bool> can-add-button;
+    pure callback shortened(string, string) -> string;
+    callback basics-changed();
+    callback edited(bool, int);
+    callback picked(bool, int, string);
+    callback removed(bool, int);
+    callback add-button();
+
+    // The preview
+    in property <[PadButton]> pad-buttons;
+    in property <PadEdge> pad-left;
+    in property <PadEdge> pad-right;
+    in property <PadEdge> pad-bottom;
+
+    // The page for a new shape
+    in-out property <bool> drawing;
+    in-out property <string> stroke;
+    in-out property <string> shape-hint;
+    in-out property <bool> shape-good;
+    callback shape-pressed(length, length);
+    callback shape-dragged(length, length);
+    callback shape-released();
+    callback shape-saved(string);
+
+    in property <string> font <=> root.default-font-family;
+    in property <length> text-size <=> root.default-font-size;
+
+    title: "CtrlPad";
+    default-font-size: 13.33px;
+    preferred-width: 44rem;
+    preferred-height: 600px;
+    min-width: 520px;
+    min-height: 360px;
+    background: Palette.background;
+
+    VerticalLayout {
+        if root.warning != "": Rectangle {
+            background: Palette.alternate-background;
+            HorizontalLayout {
+                padding: 12px;
+                spacing: 12px;
+                Text {
+                    text: root.warning;
+                    color: Palette.foreground;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "OK";
+                        clicked => { root.warning = ""; }
+                    }
+                }
+            }
+        }
+        if root.drawing: ShapePage {
+            hint: root.shape-hint;
+            stroke: root.stroke;
+            good: root.shape-good;
+            shortened(before, text) => { root.shortened(before, text) }
+            pressed(x, y) => { root.shape-pressed(x, y); }
+            dragged(x, y) => { root.shape-dragged(x, y); }
+            released => { root.shape-released(); }
+            save(name) => { root.shape-saved(name); }
+            cancel => { root.drawing = false; }
+        }
+        if !root.drawing: ScrollView {
+            VerticalLayout {
+                padding: 14px;
+                spacing: 14px;
+                alignment: start;
+                // Not a Text: someone may want to copy the command in it.
+                TextInput {
+                    text: root.status;
+                    read-only: true;
+                    color: Palette.foreground;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    PadMap {
+                        width: 400px;
+                        height: 230px;
+                        accessible-role: image;
+                        accessible-label: "Preview of the control pad";
+                        accent: Palette.accent-background;
+                        buttons: root.pad-buttons;
+                        left: root.pad-left;
+                        right: root.pad-right;
+                        bottom: root.pad-bottom;
+                        caption: root.shapes.length > 0 ? "Draw a shape here" : "";
+                    }
+                }
+                Choice {
+                    label: "Hold this key";
+                    choices: root.keys;
+                    choice <=> root.key;
+                    picked => { root.basics-changed(); }
+                }
+                Choice {
+                    label: "Left edge";
+                    choices: root.edge-actions;
+                    choice <=> root.left;
+                    picked => { root.basics-changed(); }
+                }
+                Choice {
+                    label: "Right edge";
+                    choices: root.edge-actions;
+                    choice <=> root.right;
+                    picked => { root.basics-changed(); }
+                }
+                Choice {
+                    label: "Bottom edge";
+                    choices: root.edge-actions;
+                    choice <=> root.bottom;
+                    picked => { root.basics-changed(); }
+                }
+                CheckBox {
+                    text: "Show the map on screen while the key is held";
+                    checked <=> root.show-map;
+                    toggled => { root.basics-changed(); }
+                }
+                List {
+                    title: "Top buttons";
+                    hint: "Touch the top of the pad, slide to the button, lift to press.";
+                    add-text: "Add button";
+                    can-add: root.can-add-button;
+                    entries: root.buttons;
+                    shortened(before, text) => { root.shortened(before, text) }
+                    edited(i) => { root.edited(false, i); }
+                    picked(i, label) => { root.picked(false, i, label); }
+                    removed(i) => { root.removed(false, i); }
+                    add => { root.add-button(); }
+                }
+                List {
+                    title: "Shapes";
+                    hint: "Draw one in the middle of the pad.";
+                    add-text: "Draw a new shape…";
+                    entries: root.shapes;
+                    shortened(before, text) => { root.shortened(before, text) }
+                    edited(i) => { root.edited(true, i); }
+                    picked(i, label) => { root.picked(true, i, label); }
+                    removed(i) => { root.removed(true, i); }
+                    add => {
+                        root.stroke = "";
+                        root.shape-hint = "";
+                        root.shape-good = false;
+                        root.drawing = true;
+                    }
+                }
+            }
+        }
+    }
+}
