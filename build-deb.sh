@@ -4,7 +4,7 @@
 set -eu
 umask 022
 cd "$(dirname "$0")"
-version=$(sed -n 's/__version__ = "\(.*\)"/\1/p' ctrlpad/__init__.py)
+version=$(sed -n 's/__version__ = "\(.*\)"/\1/p' ctrlpad/__init__.py | tr - '~')  # 0.4.0~beta1 comes before 0.4.0
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 chmod 755 "$root"

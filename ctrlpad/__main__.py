@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import os
 import sys
+import traceback
 
 from . import __version__
 
@@ -10,7 +12,19 @@ USAGE = """usage: ctrlpad [settings | agent | input | --version]
   input     the input service (started by systemd)"""
 
 
+def log_to_file():
+    """The Windows app has no console, so its messages go where someone reporting a problem can find them."""
+    folder = os.path.join(os.environ["LOCALAPPDATA"], "ctrlpad")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "log.txt")
+    full = os.path.exists(path) and os.path.getsize(path) > 100_000
+    sys.stdout = sys.stderr = open(path, "w" if full else "a", buffering=1, encoding="utf-8")
+    sys.excepthook = traceback.print_exception  # Qt would otherwise send these to the console
+
+
 def main():
+    if sys.stderr is None:
+        log_to_file()
     command = sys.argv[1] if len(sys.argv) > 1 else "settings"
     if command == "settings":
         from .settings import main as run

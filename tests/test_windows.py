@@ -15,7 +15,7 @@ if sys.platform != "win32":
 from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtWidgets import QApplication
 
-from ctrlpad import config, mapview, settings, winsystem
+from ctrlpad import agent, config, mapview, settings, winput, winsystem
 
 
 @pytest.fixture(scope="session")
@@ -142,7 +142,6 @@ class Computer(winsystem.System):
 
     def _start(self, command, shell=False):
         self.done.append(command)
-        return True
 
 
 def test_brightness_never_goes_black(app, monkeypatch):
@@ -236,6 +235,14 @@ def test_a_finger_wins_over_a_late_answer(app):
     assert pc.level["volume"] == pytest.approx(0.7)
 
 
+@pytest.mark.parametrize("do", ["screenshot", "show_desktop", "overview"])
+def test_desktop_actions_press_no_keys(app, do):
+    pc = Computer()
+    assert pc.run({"do": do})
+    pc.settle()
+    assert pc.done == [["explorer.exe", winsystem.OPEN[do]]]
+
+
 def test_commands_do_not_see_our_copy_of_qt(tmp_path, monkeypatch):
     ours = str(tmp_path / "app")
     monkeypatch.setattr(sys, "_MEIPASS", ours, raising=False)
@@ -247,7 +254,7 @@ def test_commands_do_not_see_our_copy_of_qt(tmp_path, monkeypatch):
 
 def test_a_command_runs_in_the_home_folder(app, tmp_path, monkeypatch):
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
-    assert winsystem.System._start(Computer(), "cd > where.txt", shell=True)
+    winsystem.System._start(Computer(), "cd > where.txt", shell=True)
     end = time.monotonic() + 10
     while time.monotonic() < end and not (tmp_path / "where.txt").exists():
         time.sleep(0.05)
@@ -261,3 +268,34 @@ def test_windows_answers_a_question_about_itself(app):
     asked = system._thread.submit(
         lambda: winsystem.wmi("Win32_OperatingSystem", "cimv2")[0].Properties_("Caption").Value)
     assert "Windows" in asked.result(30)
+
+
+@pytest.fixture
+def running(app):
+    return agent.Agent(system=Computer(Player()))
+
+
+def test_the_map_shows_while_the_key_is_held(running):
+    running.receive(["start", 100.0, 60.0])
+    assert running.map.isVisible()
+    running.receive(["down", 0.6, 0.1])
+    running.receive(["up"])
+    running.receive(["end"])
+    running.system.settle()
+    assert not running.map.isVisible() and running.system.media.sent == ["play_pause"]
+
+
+def test_a_new_key_is_used_straight_away(running):
+    assert running.input.hold.key == "KEY_RIGHTCTRL"
+    config.save(running.cfg | {"key": "KEY_LEFTALT"})
+    end = time.monotonic() + 5
+    while time.monotonic() < end and running.input.hold.key != "KEY_LEFTALT":
+        QApplication.processEvents()
+        time.sleep(0.01)
+    assert running.input.hold.key == "KEY_LEFTALT"
+
+
+@pytest.mark.parametrize("found,says", [(True, "Ready."), (False, "No Precision Touchpad found on this computer.")])
+def test_settings_say_whether_it_can_work(app, monkeypatch, found, says):
+    monkeypatch.setattr(winput, "touchpad_found", lambda: found)
+    assert settings.Settings(config.defaults()).status() == says

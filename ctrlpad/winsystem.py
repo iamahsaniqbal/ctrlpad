@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Does things on Windows: volume, brightness, media, desktop actions, commands.
 
-One thread of its own talks to sound devices, screens and players, because any of them can be
-slow and the main thread is the one holding the mouse back.
+One thread of its own talks to sound devices, screens and players and starts programs, because
+any of them can be slow and the main thread is the one holding the mouse back.
 """
 import ctypes
 import os
@@ -236,7 +236,9 @@ class System(Levels):
         """Runs a button or shape. Returns False if it couldn't."""
         do = item["do"]
         if do == "command":
-            return bool(item["command"]) and self._start(item["command"], shell=True)
+            if item["command"]:
+                self._later(self._start, item["command"], True)
+            return bool(item["command"])
         if do == "mute":
             if self.level["volume"] is None:
                 return False
@@ -247,14 +249,10 @@ class System(Levels):
             if self.player:
                 self._later(self._press, do)
             return self.player
-        return self._start(["explorer.exe", OPEN[do]])
+        self._later(self._start, ["explorer.exe", OPEN[do]])
+        return True
 
     def _start(self, command, shell=False):
-        try:
-            subprocess.Popen(command, shell=shell, cwd=os.path.expanduser("~"), env=outside_env(),
-                             creationflags=subprocess.CREATE_NO_WINDOW, stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except OSError as error:
-            print(f"can't start it: {error}", flush=True)
-            return False
-        return True
+        subprocess.Popen(command, shell=shell, cwd=os.path.expanduser("~"), env=outside_env(),
+                         creationflags=subprocess.CREATE_NO_WINDOW, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

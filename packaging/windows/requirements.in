@@ -1,0 +1,5 @@
+comtypes
+pyinstaller
+pyqt6
+pytest
+winrt-Windows.Media.Control

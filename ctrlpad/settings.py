@@ -4,15 +4,18 @@ import copy
 import os
 import sys
 
-from PyQt6.QtCore import QPointF, QProcess, QRectF, QSize, Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import QFileInfo, QPointF, QProcess, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QIcon, QPainter, QPainterPath, QPalette, QPen
 from PyQt6.QtWidgets import (
-    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGroupBox,
-    QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget,
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileIconProvider, QFormLayout, QFrame,
+    QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget,
 )
 
 from . import config, mapview
 from .pad import match, normalise
+
+if config.WINDOWS:
+    from . import winput
 
 EDGE_NAMES = {"left": "Left edge", "right": "Right edge", "bottom": "Bottom edge"}
 
@@ -223,6 +226,8 @@ class Settings(QWidget):
         return QSize(560, 820)
 
     def status(self):
+        if config.WINDOWS:
+            return "Ready." if winput.touchpad_found() else "No Precision Touchpad found on this computer."
         try:
             with open(config.RUN_DIR + "/touchpad") as f:
                 name = f.read()
@@ -303,7 +308,8 @@ def main():
     app.setApplicationDisplayName("CtrlPad")
     app.setDesktopFileName("ctrlpad")
     mapview.use_fallback_icons()
-    app.setWindowIcon(QIcon.fromTheme("ctrlpad"))
+    app.setWindowIcon(QFileIconProvider().icon(QFileInfo(sys.executable)) if config.WINDOWS
+                      else QIcon.fromTheme("ctrlpad"))
     try:
         cfg = config.load()
     except (OSError, ValueError) as error:
@@ -313,7 +319,10 @@ def main():
         QMessageBox.warning(None, "CtrlPad", f"Your settings file couldn't be read, so CtrlPad is starting fresh.\n"
                                              f"The old file is kept at {kept}\n\n{error}")
         cfg = config.defaults()
-    QProcess.startDetached("ctrlpad", ["agent"])  # does nothing if it's already running
+    program, *rest = ["ctrlpad", "agent"]
+    if config.WINDOWS:
+        program, rest = sys.executable, ["agent"] if getattr(sys, "frozen", False) else ["-m", "ctrlpad", "agent"]
+    QProcess.startDetached(program, rest)  # does nothing if it's already running
     window = Settings(copy.deepcopy(cfg))
     window.show()
     sys.exit(app.exec())
