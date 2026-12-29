@@ -33,25 +33,14 @@ Hold **Right Ctrl** and a map appears on screen. Touch the pad, then let go of t
 **Ubuntu, Debian, Linux Mint:** [download the `.deb`](https://github.com/iamahsaniqbal/ctrlpad/releases/latest), then run:
 
 ```bash
-sudo apt install ~/Downloads/ctrlpad_*_all.deb
+sudo apt install ~/Downloads/ctrlpad_*.deb
 ```
 
 <details>
 <summary><b>Fedora, Arch, openSUSE</b></summary>
 <br>
 
-Install what it needs:
-
-```bash
-# Fedora
-sudo dnf install git python3-evdev python3-pyqt6 wireplumber adwaita-icon-theme
-# Arch
-sudo pacman -S --needed git python-evdev python-pyqt6 qt6-svg wireplumber adwaita-icon-theme
-# openSUSE Tumbleweed
-sudo zypper install git python3-evdev python3-PyQt6 wireplumber adwaita-icon-theme
-```
-
-Then CtrlPad itself:
+You need `git`, `curl` and `wireplumber`. Most desktops have the last two already.
 
 ```bash
 git clone https://github.com/iamahsaniqbal/ctrlpad
@@ -59,7 +48,7 @@ cd ctrlpad
 sudo ./install.sh
 ```
 
-To update, run `git pull` and `sudo ./install.sh` again. To remove it, `sudo ./install.sh --remove`.
+The script downloads the program from this repo's releases and installs it only if its checksum is the one in [this repo](packaging/linux.sha256). To update, run `git pull` and `sudo ./install.sh` again. To remove it, `sudo ./install.sh --remove`.
 
 </details>
 
@@ -106,11 +95,11 @@ Changes apply straight away.
 
 **Tested on every change:** Ubuntu 24.04 and 26.04, Debian 12 and 13, Linux Mint 22 (its packages on Ubuntu 24.04), Fedora, Arch and openSUSE Tumbleweed, and the window managers of KDE Plasma, GNOME, Xfce and Sway. [See the results](https://github.com/iamahsaniqbal/ctrlpad/actions/workflows/distros.yml?query=branch%3Amain). These tests use a virtual keyboard, touchpad and speaker.
 
-**Tested on a real laptop:** ThinkPad, Ubuntu 26.04, KDE Plasma 6.6 on Wayland.
+**Tested on a real laptop:** so far only the version before this one (0.3.1), on a ThinkPad, Ubuntu 26.04, KDE Plasma 6.6 on Wayland.
 
-**On Linux it needs:** systemd, PipeWire and Python 3.11 or newer. *Show desktop* and *Window overview* need KDE Plasma.
+**On Linux it needs:** systemd and PipeWire, on an Intel, AMD or ARM (64-bit) processor. *Show desktop* and *Window overview* need KDE Plasma.
 
-**Won't work:** Ubuntu 22.04 (Python is too old), RHEL and its relatives (no `python3-evdev` package), and systems without systemd, like Alpine or Void.
+**Won't work:** Ubuntu 22.04 and RHEL 9 (their system libraries are too old), and systems without systemd, like Alpine or Void.
 
 Tried it on something else? [Tell us how it went](https://github.com/iamahsaniqbal/ctrlpad/issues).
 
@@ -118,7 +107,7 @@ Tried it on something else? [Tell us how it went](https://github.com/iamahsaniqb
 
 ## Is it safe?
 
-Something has to watch the keyboard to notice the key you hold. On Linux that's one [small service](ctrlpad/helper.py), kept apart from everything else:
+Something has to watch the keyboard to notice the key you hold. On Linux that's one [small service](rust/src/input.rs), kept apart from everything else:
 
 - **Never root.** It runs as a throwaway user and can't gain more rights.
 - **Reacts to one key.** Only the Ctrl, Alt or Menu key you chose counts. Nothing else you type is passed on, stored or logged.

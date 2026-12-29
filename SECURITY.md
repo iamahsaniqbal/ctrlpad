@@ -6,7 +6,7 @@ CtrlPad has a part that can see the keyboard, so security reports get looked at 
 
 ## What must stay true on Linux
 
-- The input service (`ctrlpad/helper.py`) is never root and can't gain privileges.
+- The input service (`rust/src/input.rs`) is never root and can't gain privileges.
 - It has read-only access to input devices, no network, and no access to your files.
 - No key other than the chosen Ctrl, Alt or Menu key is ever sent, stored or logged.
 - Only the person at the screen can connect to it.
