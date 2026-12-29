@@ -19,7 +19,7 @@ EDGE_NAMES = {"left": "Left edge", "right": "Right edge", "bottom": "Bottom edge
 
 def themed(widget, name):
     """The desktop's icon. If it only has a plain one, that in the colour of the text."""
-    if not name or QIcon.hasThemeIcon(name):
+    if not name or (QIcon.hasThemeIcon(name) and not config.WINDOWS):
         return QIcon.fromTheme(name)
     return QIcon(mapview.icon(name, 16, widget.devicePixelRatioF(), widget.palette().text().color().rgba()))
 
@@ -34,7 +34,7 @@ def combo(choices, current, name):
 
 
 def action_choices(current=None):
-    return {k: v for k, v in config.ACTIONS.items() if config.on_kde() or k not in config.KDE_ONLY or k == current}
+    return {k: v for k, v in config.ACTIONS.items() if config.works_here(k) or k == current}
 
 
 def stroke(points, box):
@@ -92,7 +92,7 @@ class Row(QWidget):
         self.name.setAccessibleName("Name")
         self.name.setFixedWidth(130)
         self.do = combo(action_choices(item["do"]), item["do"], "Action")
-        self.command = QLineEdit(item["command"], placeholderText="Command, e.g. konsole")
+        self.command = QLineEdit(item["command"], placeholderText="Command, e.g. " + ("notepad" if config.WINDOWS else "konsole"))
         self.command.setAccessibleName("Command")
         self.command.setVisible(item["do"] == "command")
         remove = QToolButton(icon=themed(self, "list-remove"), toolTip="Remove", autoRaise=True)

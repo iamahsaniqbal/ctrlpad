@@ -3,9 +3,9 @@
 from functools import lru_cache
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QFontMetricsF, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap
+from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap
 
-from .config import ACTIONS, EDGE_ACTIONS
+from .config import ACTIONS, EDGE_ACTIONS, WINDOWS
 from .pad import BOTTOM, SIDE, TOP
 
 PANEL = QColor(18, 20, 24, 235)
@@ -13,6 +13,13 @@ ZONE = QColor(255, 255, 255, 22)
 TEXT = QColor(255, 255, 255, 235)
 DIM = QColor(255, 255, 255, 170)
 GAP = 5
+GLYPHS = {  # Windows has no icon themes, but every one has these in its icon font
+    "audio-volume-high": "\ue767", "audio-volume-muted": "\ue74f", "brightness-high": "\ue706",
+    "media-seek-forward": "\ueb9d", "media-seek-backward": "\ueb9e", "media-playback-start": "\ue768",
+    "media-skip-forward": "\ue893", "media-skip-backward": "\ue892", "camera-photo": "\ue722",
+    "user-desktop": "\ue7f4", "view-grid": "\ue7c4", "utilities-terminal": "\ue756",
+    "list-add": "\ue710", "list-remove": "\ue738",
+}
 
 
 def use_fallback_icons():
@@ -23,6 +30,8 @@ def use_fallback_icons():
 @lru_cache(maxsize=64)
 def icon(name, size, ratio, colour=TEXT.rgba()):
     """A theme icon in one colour, whatever colour the theme drew it in."""
+    if WINDOWS:
+        return glyph(name, size, ratio, colour)
     found = QIcon.fromTheme(name + "-symbolic", QIcon.fromTheme(name))
     if found.isNull() and name == "brightness-high":
         found = QIcon.fromTheme("display-brightness-symbolic")  # what GNOME calls it
@@ -37,6 +46,20 @@ def icon(name, size, ratio, colour=TEXT.rgba()):
     p.end()
     big.setDevicePixelRatio(ratio)
     return big
+
+
+def glyph(name, size, ratio, colour):
+    pixmap = QPixmap(round(size * ratio), round(size * ratio))
+    pixmap.fill(Qt.GlobalColor.transparent)
+    font = QFont(["Segoe Fluent Icons", "Segoe MDL2 Assets"])  # Windows 11, Windows 10
+    font.setPixelSize(round(size * ratio * 0.9))
+    p = QPainter(pixmap)
+    p.setFont(font)
+    p.setPen(QColor.fromRgba(colour))
+    p.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, GLYPHS[name])
+    p.end()
+    pixmap.setDevicePixelRatio(ratio)
+    return pixmap
 
 
 def accent(widget):

@@ -85,6 +85,7 @@ def test_config_survives_bad_values(tmp_path, monkeypatch):
     assert cfg["shapes"] == []
 
 
+@pytest.mark.skipif(config.WINDOWS, reason="everything works there")
 @pytest.mark.parametrize("desktop,works", [("ubuntu:GNOME", set()), ("", set()), ("KDE", config.KDE_ONLY)])
 def test_defaults_only_use_what_works_on_the_desktop(monkeypatch, desktop, works):
     monkeypatch.setenv("XDG_CURRENT_DESKTOP", desktop)
@@ -95,7 +96,8 @@ def test_defaults_only_use_what_works_on_the_desktop(monkeypatch, desktop, works
 def test_config_round_trip(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     config.save(config.defaults())
-    assert config.path().stat().st_mode & 0o077 == 0
+    if not config.WINDOWS:  # there, the folder itself is private
+        assert config.path().stat().st_mode & 0o077 == 0
     saved = config.load()
     assert saved["buttons"] == config.defaults()["buttons"]
     assert [s["name"] for s in saved["shapes"]] == ["Circle", "Tick"]
