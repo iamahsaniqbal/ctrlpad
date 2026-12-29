@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The rules for holding the key and following a finger on Windows. No real keyboard, touchpad or mouse."""
+import base64
 import ctypes
 import os
 import struct
 import sys
+import zlib
 
 import pytest
 
@@ -211,11 +213,17 @@ def test_a_moment_in_several_reports():
     assert frames.add(0, [a]) == []
 
 
-# A real touchpad description, through the parser Windows itself uses.
+# A touchpad with two fingers a report, 105 by 60 mm, the way a Precision Touchpad describes itself.
 
 FINGER = """05 0D 09 22 A1 02  09 47 09 42 15 00 25 01 75 01 95 02 81 02  95 06 81 03  09 51 25 0F 75 08 95 01 81 02
             05 01 09 30 26 FF 0F 35 00 46 1A 04 55 0E 65 11 75 10 81 02  09 31 26 FF 07 46 58 02 81 02  C0"""
 DESCRIPTION = "05 0D 09 05 A1 01 85 04" + FINGER * 2 + "05 0D 09 54 25 7F 75 08 95 01 81 02 C0"
+# The same after Windows has parsed it, which is what an app gets. Wine makes it here, see the first test below.
+PARSED = zlib.decompress(base64.b85decode(
+    "c-ozmL2kn!5Jd+t0Vl<2w_Q~^L3@R&QX_TKR$cS}+4K}SdisGGf)vX({$B=zz)y_7IR2eJpFZBcEd|O7@Q_CJbF>D1rxayt%xUz2"
+    "4s=KJdWDw?99qkHhedJ!v^uS5L-8>cXP`Fe8BRQpPiOJzJcc=b!MDHQD@T|2{m5Dc&OKU#Hm<Y{oM%{MQZ=$J40`N{9?%aJ$1=w?"
+    "a9-e2eYkL3?tk@_BYAV2gIK*ad9(1CDh{pX)Op*$Qyj^g<Gcx{HE(W)BYE?jx1Kqzd2{4$@>c&J$wALK*fntKy!mR!RNi*X2@RY&"
+    "Z#_Jdw^X;lb<1;h5$6XMZDG-Qq;C1H)#c_ml)E?2%2@IEAMG|4Mg"))
 
 
 class COLLECTION(ctypes.Structure):
@@ -228,16 +236,24 @@ class DEVICE(ctypes.Structure):
     _fields_ = [("collections", ctypes.POINTER(COLLECTION)), ("count", ctypes.c_ulong), ("rest", ctypes.c_ubyte * 256)]
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="uses the parser in Windows")
-def test_reports_of_a_real_touchpad():
+windows_only = pytest.mark.skipif(sys.platform != "win32", reason="uses the parser in Windows")
+
+
+@windows_only
+def test_the_parsed_description_is_up_to_date():
+    if not hasattr(ctypes.WinDLL("ntdll"), "wine_get_version"):
+        pytest.skip("Windows keeps this half of its parser to itself")
     parser = ctypes.WinDLL(os.path.join(os.environ["SystemRoot"], "system32", "drivers", "hidparse.sys"))
     raw, device = bytes.fromhex(DESCRIPTION), DEVICE()
-    parser.HidP_GetCollectionDescription.restype = ctypes.c_ulong
     assert parser.HidP_GetCollectionDescription(raw, len(raw), 1, ctypes.byref(device)) == winput.HIDP_OK
     found = device.collections[0]
     assert (found.page, found.usage, found.input) == (0x0D, 0x05, 14)
+    assert ctypes.string_at(found.parsed, found.length) == PARSED
 
-    pad = winput.Touchpad(ctypes.create_string_buffer(ctypes.string_at(found.parsed, found.length), found.length))
+
+@windows_only
+def test_reports_of_a_touchpad():
+    pad = winput.Touchpad(ctypes.create_string_buffer(PARSED, len(PARSED)))
     assert pad.size == pytest.approx((105.0, 60.0)) and len(pad.fingers) == 2 and pad.spots_palms
 
     def report(count, *fingers):
