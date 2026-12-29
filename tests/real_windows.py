@@ -228,6 +228,7 @@ def media():
                     "/r:System.Runtime.dll", "/r:System.Runtime.WindowsRuntime.dll",
                     "/r:System.Runtime.InteropServices.WindowsRuntime.dll", source], check=True)
     player = subprocess.Popen([program])
+    qt = QApplication([])  # noqa: F841 - signals between threads need one
     system = winsystem.System()
 
     def now():
@@ -237,30 +238,13 @@ def media():
                                 session.get_timeline_properties().position.total_seconds())
         return system._thread.submit(look).result(30) or (None, 0.0)
 
-    def tell(when):
-        def look():
-            session = system._session()
-            line, controls = session.get_timeline_properties(), session.get_playback_info().controls
-            print(when, "can seek:", controls.is_playback_position_enabled, "at:", line.position, "from:", line.min_seek_time,
-                  "to:", line.max_seek_time, line.end_time, "told:", line.last_updated_time, "ours:", system._position, flush=True)
-        system._thread.submit(look).result(30)
-
     wait("a player is playing", lambda: now() == (4, 60.0), 40)
     system.refresh()
     pause(1)
     assert system.run({"do": "play_pause"})
     wait("play/pause pauses it", lambda: now()[0] == 5)
-    tell("before")
     system.skip(True)
-    pause(1)
-    tell("after one skip")
     system.skip(True)
-    pause(1)
-    tell("after two skips")
-    print("asked directly:", system._thread.submit(
-        lambda: system._session().try_change_playback_position_async(900_000_000).get()).result(30), flush=True)
-    pause(1)
-    tell("after that")
     wait("two skips go 20 seconds ahead", lambda: now()[1] == 80.0)
     system.skip(False)
     wait("a skip back goes 10 seconds back", lambda: now()[1] == 70.0)
