@@ -1,0 +1,25 @@
+- id: "1"
+  title: Shared code runs on Windows
+  description: >-
+    Settings file, key list, actions and icons work on Windows (CAP-4). Linux behaviour stays the same.
+- id: "2"
+  title: The key and the touchpad on Windows
+  description: >-
+    Read the key and finger positions, hold back the mouse, and send the messages the app already understands
+    (CAP-1, CAP-2).
+- id: "3"
+  title: Volume, brightness, media and actions on Windows
+  description: >-
+    Every edge and button action through Windows' own features (CAP-3).
+- id: "4"
+  title: The app and settings window on Windows
+  description: >-
+    Connect stories 1 to 3 to the background app and the settings window (CAP-1, CAP-4).
+- id: "5"
+  title: Installer, tests on Windows and release
+  description: >-
+    Build the installer, use it on a real Windows machine in CI, and publish a pre-release from a tag (CAP-5).
+- id: "6"
+  title: Words for people
+  description: >-
+    README, SECURITY.md, CONTRIBUTING.md and the bug form cover Windows, its limits and the beta label.
