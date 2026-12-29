@@ -12,6 +12,7 @@ from .pad import POINTS, normalise
 WINDOWS = sys.platform == "win32"
 RUN_DIR = "/run/ctrlpad"  # made by the input service
 SOCKET = RUN_DIR + "/input.sock"
+HOLD = 0.15  # seconds the key must be held alone, so normal shortcuts don't trigger the pad
 
 KEYS = {
     "KEY_RIGHTCTRL": "Right Ctrl",
