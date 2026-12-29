@@ -9,7 +9,21 @@ permissions:
   contents: read
 
 jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - run: ./build-linux.sh
+        timeout-minutes: 40
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: program
+          path: dist
+
   test:
+    needs: build
     name: ${{ matrix.image }} ${{ matrix.desktop }}
     runs-on: ubuntu-24.04
     strategy:
@@ -26,6 +40,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: program
+          path: dist
+      - run: chmod +x dist/ctrlpad  # artifacts lose this
       - name: Allow virtual devices
         run: sudo modprobe uinput || { sudo apt-get update && sudo apt-get install -y "linux-modules-extra-$(uname -r)" && sudo modprobe uinput; }
       - run: tests/distro.sh "${{ matrix.image }}" "${{ matrix.desktop }}"

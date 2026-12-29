@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  # The Python version, which Windows still uses and the Rust version is compared with.
+  python:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
@@ -18,19 +19,56 @@ jobs:
           persist-credentials: false
       - run: sudo apt-get update && sudo apt-get install -y python3-evdev python3-pyqt6 python3-pytest wireplumber
       - run: /usr/bin/python3 -m pytest
+      - name: The recorded answers still are what the Python version says
+        run: |
+          QT_QPA_PLATFORM=offscreen XDG_CURRENT_DESKTOP=KDE /usr/bin/python3 rust/tests/record.py
+          git diff --exit-code --stat rust/tests/recorded
+
+  rust:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libfontconfig-dev
+      - run: rustup toolchain install 1.95 --profile minimal --component clippy,rustfmt && rustup default 1.95
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  linux:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - run: ./build-linux.sh
+        timeout-minutes: 40
       - run: ./build-deb.sh
       - name: Install the package and check that the service starts
         run: |
+          sudo apt-get update
           sudo apt-get install -y ./dist/*.deb
           sleep 2
           systemctl is-active ctrlpad-input
           systemctl show ctrlpad-input -p NRestarts --value | grep -x 0
           sudo apt-get purge -y ctrlpad
           test ! -e /etc/xdg/autostart/ctrlpad.desktop
+      - name: Name the program after its version and processor
+        run: |
+          cd dist
+          mv ctrlpad "ctrlpad-$(./ctrlpad --version)-linux-$(uname -m)"
+          sha256sum *
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
-          name: ctrlpad-deb
-          path: dist/*.deb
+          name: ctrlpad-${{ matrix.runner }}
+          path: dist/*
 
   windows:
     runs-on: windows-2025
@@ -82,20 +120,27 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, windows]
+    needs: [python, rust, linux, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with:
-          name: ctrlpad-deb
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
-        with:
-          name: ctrlpad-windows
+          pattern: ctrlpad-*
+          path: dist
+          merge-multiple: true
+      - name: install.sh must accept these programs
+        run: |
+          cd dist
+          test "$(wc -l < ../packaging/linux.sha256)" = 2
+          sha256sum --check ../packaging/linux.sha256
       - name: Publish, as a pre-release if the version has a dash in it
         run: |
           case "$GITHUB_REF_NAME" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
-          gh release create "$GITHUB_REF_NAME" *.deb *.exe --repo "$GITHUB_REPOSITORY" --generate-notes $kind
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes $kind
         env:
           GH_TOKEN: ${{ github.token }}
