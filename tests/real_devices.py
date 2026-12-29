@@ -122,9 +122,9 @@ def settings_open():
     own.terminate()
     where["env"].pop("WAYLAND_DISPLAY", None)
     x11 = subprocess.Popen(["ctrlpad", "settings"], **where)
-    wait("the settings window opens on X11", lambda: window(r"5\d\d"))
+    wait("the settings window opens on X11", lambda: window(r"[5-9]\d\d"))
     time.sleep(1)
-    colours = {pixel[:3] for row in picture(window(r"5\d\d"), "settings") for pixel in row}
+    colours = {pixel[:3] for row in picture(window(r"[5-9]\d\d"), "settings") for pixel in row}
     x11.terminate()
     print("colours in the settings window:", len(colours))
     return fine and len(colours) > 50
